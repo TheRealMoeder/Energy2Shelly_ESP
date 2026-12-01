@@ -84,8 +84,10 @@ void ONA_sendMeasurementTask(void * pvParameters) {
                 doc["l2_v"] = data.l2_v;
                 doc["l3_v"] = data.l3_v;
                 doc["smartmeter_model"] = "Energy2Shelly";
-                doc["integration_version"] = VERSION_BUILD;                
-                doc["grid_frequency_hz"] = data.frequency;
+                doc["integration_version"] = VERSION_BUILD;
+                if (data.frequency>0) {                
+                    doc["grid_frequency_hz"] = data.frequency;
+                }
 
                 requestBody = "";
                 serializeJson(doc, requestBody);
