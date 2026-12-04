@@ -257,6 +257,7 @@ void interprete_parameters()
         filter["http"]=true;
         filter["json"]=true;
         load_filtered_parameters(filter);
+        if (config_doc["http"]["fallback_power"].isNull()) config_doc["http"]["fallback_power"] = 0;
         DEBUG_SERIAL.println(F("Enabling generic HTTP data input"));
         break;
     case input_type_enum::SUNSPEC:
@@ -405,7 +406,7 @@ const char DEFAULT_CONFIG_JSON[] PROGMEM = R"=====(
   "sunspec": { "query_period": 5000 },
   "tibber": { "query_period": 5000 },
   "rct": { "query_period": 5000 },
-  "http": { "query_period": 5000 },
+  "http": { "query_period": 5000, "fallback_power": 0 },
   "smlserial": {
     "rx_pin": 3,
     "baud": 9600,

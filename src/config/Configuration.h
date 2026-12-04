@@ -267,6 +267,7 @@ extern const char* configPath;
 
 #define http_server (config_doc["http"]["server_ip"]|"")
 #define query_period_http_u32 (config_doc["http"]["query_period"].as<uint32_t>())
+#define http_fallback_power (config_doc["http"]["fallback_power"] | 0.0)
 
 // Shelly device settings
 #define shelly_gen config_doc["shelly"]["shelly_gen"]

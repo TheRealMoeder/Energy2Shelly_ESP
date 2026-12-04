@@ -591,6 +591,7 @@ void worker_loop(int currentMillis)
       }
       break;
     case input_type_enum::HTTP:
+      checkHTTPTimeout();
       if (currentMillis - startMillis >= query_period_http_u32)
       {
         queryHTTP();
