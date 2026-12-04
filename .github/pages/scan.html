@@ -150,7 +150,64 @@ button.secondary:hover{background:#475569}
   <p id="statusText">Ready to scan.</p>
   <ul id="deviceList"></ul>
 
-  <script>
+   <script>
+    async function detectLocalSubnet() {
+      // 1. Try WebRTC local ICE candidate
+      try {
+        const rtcIp = await new Promise((resolve) => {
+          const pc = new RTCPeerConnection({ iceServers: [] });
+          pc.createDataChannel('');
+          pc.createOffer().then((offer) => pc.setLocalDescription(offer));
+
+          pc.onicecandidate = (event) => {
+            if (!event || !event.candidate) return;
+            const match = event.candidate.candidate.match(
+              /\b(192\.168\.\d{1,3}|10\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3})\.\d{1,3}\b/
+            );
+            if (match) {
+              pc.close();
+              resolve(match[1] + '.');
+            }
+          };
+
+          setTimeout(() => {
+            pc.close();
+            resolve(null);
+          }, 600);
+        });
+
+        if (rtcIp) return rtcIp;
+      } catch (_) {}
+
+      // 2. Fallback: Probe common router gateways
+      const commonSubnets = [
+        '192.168.178.', // Fritz!Box
+        '192.168.1.',   // TP-Link / Asus / Ubiquiti
+        '192.168.0.',   // Vodafone / Netgear / D-Link
+        '192.168.2.',   // Telekom Speedport
+        '10.0.0.'       // Apple / custom
+      ];
+
+      const probes = commonSubnets.map(async (subnet) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 500);
+        try {
+          await fetch(`http://${subnet}1/`, {
+            mode: 'no-cors',
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          return subnet;
+        } catch (_) {
+          clearTimeout(timer);
+          return null;
+        }
+      });
+
+      const results = await Promise.all(probes);
+      return results.find((s) => s !== null) || '192.168.178.';
+    }
+
     async function checkIp(ip, timeoutMs = 1500) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -164,7 +221,6 @@ button.secondary:hover{background:#475569}
 
         if (response.ok) {
           const data = await response.json();
-          // Verify it's a valid Shelly/Energy2Shelly RPC response
           if (data && (data.sys || data['em:0'] || data.wifi)) {
             return { ip, data };
           }
@@ -223,6 +279,15 @@ button.secondary:hover{background:#475569}
       statusText.textContent = `Scan complete. Found ${foundCount} device(s).`;
       scanBtn.disabled = false;
     }
+
+    // Auto-detect subnet on page load
+    window.addEventListener('DOMContentLoaded', async () => {
+      const subnetInput = document.getElementById('subnet');
+      const statusText = document.getElementById('statusText');
+      const detected = await detectLocalSubnet();
+      subnetInput.value = detected;
+      statusText.textContent = `Ready to scan (${detected}x).`;
+    });
   </script>
 
 </body>
