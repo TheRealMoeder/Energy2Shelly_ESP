@@ -123,13 +123,21 @@ static double sumIfAny(const double values[3]) {
 
 void setGridData(const double voltage[3], const double current[3], const double apparentPower[3], double frequency) {
   double v[3], c[3], s[3];
+  bool voltage_test=true;
+  
   for (int i = 0; i <= 2; i++) {
     v[i] = voltage[i];
     c[i] = current[i];
     s[i] = apparentPower[i];
     if (isnan(s[i]) && !isnan(v[i]) && !isnan(c[i]))
       s[i] = v[i] * c[i];
+    voltage_test &= !isnan(v[i]);
   }
+  #ifdef ONA_ACTIVE
+    ONA_validVoltage=voltage_test;
+  #endif
+
+
   if (phase_number == 1) {
     // monophase: setPowerData() puts the sum of all phases on L1, do the same with current and apparent power
     c[0] = sumIfAny(c);
@@ -151,8 +159,18 @@ void setGridData(const double voltage[3], const double current[3], const double 
       PhasePower[i].apparentPower = round2(apparent);
       PhasePower[i].powerFactor = round2(pf > 1.0 ? 1.0 : pf);
     }
-    if (!isnan(frequency))
+    if (!isnan(frequency)) {  
       PhasePower[i].frequency = round2(frequency);
+      #ifdef ONA_ACTIVE
+      ONA_validfrequency=true;
+      #endif
+    }
+    else {
+      PhasePower[i].frequency = defaultFrequency;
+      #ifdef ONA_ACTIVE
+      ONA_validfrequency=false;
+      #endif   
+    }
   }
 }
 
