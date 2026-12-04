@@ -4,6 +4,7 @@
 #include <Arduino.h>
 
 void queryHTTP();
+void checkHTTPTimeout();
 void mqtt_callback(char *topic, byte *payload, unsigned int length);
 void mqtt_reconnect();
 void parseSHRDZM();

@@ -80,6 +80,7 @@ Press 5 times reset button of the device within 60s. This will erase all configs
   - <code>HTTP</code>
     - a generic HTTP input
     - enter a query URL in the second parameter field which delivers JSON data and define at least the JSON Path for total power.
+    - after five minutes without valid HTTP data, the configured fallback power is used (default: 0 W).
     - for full details on JSONPath configuration, check the section on MQTT above.<br>
   - <code>SUNSPEC</code>
     - generic SUNSPEC register data polling via Modbus TCP
