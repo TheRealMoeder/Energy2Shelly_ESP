@@ -540,7 +540,7 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                 _show_if: ["HTTP", "MQTT"],
                 power_path: {
                     label: "Power Path",
-                    description: "The path to retrieve power data from the JSON server.",
+                    description: "The path to retrieve power data from the JSON server. (Write 'TRIPHASE' for three-phase data and use L1/L2/L3 paths below.)",
                     max_length : 60
                 },
                 pwr_export_path: {
