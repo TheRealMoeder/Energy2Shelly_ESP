@@ -26,6 +26,12 @@
   .data-row:last-child { border-bottom: none; }
   .data-label { font-weight: 600; color: #555; }
   .data-value { color: #007bff; font-weight: bold; }
+  .data-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #dee2e6; }
+  .badge { padding: 2px 8px; border-radius: 12px; color: white; font-size: 0.85em; text-transform: uppercase; }
+  .badge-green { background-color: #28a745; }
+  .badge-yellow, .badge-amber { background-color: #ffc107; color: #333; }
+  .badge-red { background-color: #dc3545; }
+  .badge-default { background-color: #6c757d; }
   .timestamp { text-align: center; color: #6c757d; font-size: 0.9em; margin-top: 15px; font-style: italic; }
   .loading { color: #6c757d; }
   .error { color: #dc3545; padding: 10px; background: #f8d7da; border-radius: 5px; }
@@ -53,6 +59,11 @@
       <div id="energy-data" class="loading">Loading energy data...</div>
     </div>
 
+    <div class="data-section" id="ona-section" style="display: none;">
+      <h2>Ortsnetzauslastung</h2>
+      <div id="ona-data"></div>
+    </div>
+
     <div class="timestamp" id="timestamp"></div>
     <div class="timestamp" id="version">Build: {{VERSION_BUILD}}</div>
   </div>
@@ -65,6 +76,22 @@ function formatValue(value, unit = '', decimals = 1, scale = 1) {
   const formatted = num.toFixed(decimals);
 
   return unit ? `${formatted} ${unit}` : formatted;
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function renderStatusBadge(status) {
+  if (!status) return '<span class="data-value">N/A</span>';
+  const s = String(status).toLowerCase();
+  let cls = 'badge-default';
+  if (s === 'green') cls = 'badge-green';
+  else if (s === 'yellow' || s === 'amber') cls = 'badge-yellow';
+  else if (s === 'red') cls = 'badge-red';
+  return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
 }
 
 function updatePowerData() {
@@ -141,9 +168,68 @@ function updateTimestamp() {
   document.getElementById('timestamp').textContent = 'Last updated: ' + now.toLocaleString();
 }
 
+function updateOnaData() {
+  const section = document.getElementById('ona-section');
+
+  return fetch('/rpc/ONA.GetStatus')
+    .then(response => {
+      if (!response.ok) throw new Error('Invalid HTTP status');
+      return response.text();
+    })
+    .then(text => {
+      if (!text || !text.trim()) throw new Error('Empty response');
+      const data = JSON.parse(text);
+
+      if (!data || typeof data !== 'object' || !data.status) {
+        throw new Error('Incomplete ONA payload');
+      }
+
+      const rd = data.redispatch || {};
+      const updatedTime = rd.data_updated_at ? new Date(rd.data_updated_at).toLocaleString() : 'N/A';
+
+      let html = '<div class="phase-grid">';
+
+      html += `<div class="phase-card">
+        <h3>Grid Status</h3>
+        <div class="data-row"><span class="data-label">Overall:</span>${renderStatusBadge(data.status.overall)}</div>
+        <div class="data-row"><span class="data-label">Phase L1:</span>${renderStatusBadge(data.status.l1)}</div>
+        <div class="data-row"><span class="data-label">Phase L2:</span>${renderStatusBadge(data.status.l2)}</div>
+        <div class="data-row"><span class="data-label">Phase L3:</span>${renderStatusBadge(data.status.l3)}</div>
+      </div>`;
+
+      html += `<div class="phase-card">
+        <h3>Storage & Redispatch</h3>
+        <div class="data-row"><span class="data-label">Storage Rec.:</span><span class="data-value">${escapeHtml(String(data.storage_recommendation || 'none'))}</span></div>
+        <div class="data-row"><span class="data-label">Redispatch Active:</span><span class="data-value">${rd.active === null || rd.active === undefined ? 'No' : escapeHtml(String(rd.active))}</span></div>
+        <div class="data-row"><span class="data-label">Active Measures:</span><span class="data-value">${rd.active_measures ?? 0}</span></div>
+        <div class="data-row"><span class="data-label">Affected Units:</span><span class="data-value">${rd.affected_units ?? 0}</span></div>
+        <div class="data-row"><span class="data-label">Timestamp:</span><span class="data-value">${escapeHtml(updatedTime)}</span></div>
+      </div>`;
+
+      html += '</div>';
+
+      document.getElementById('ona-data').innerHTML = html;
+      section.style.display = 'block';
+    })
+    .catch(() => {
+      section.style.display = 'none';
+    });
+}
+
+
+let lastOnaFetch = 0;
+
 async function refreshData() {
   await updatePowerData();
   await updateEnergyData();
+
+  // ONA data does not change frequently, so we fetch it only once per minute to reduce load
+  const now = Date.now();
+  if (now - lastOnaFetch >= 60000) {
+    lastOnaFetch = now;
+    await updateOnaData();
+  }
+
   updateTimestamp();
 }
 
