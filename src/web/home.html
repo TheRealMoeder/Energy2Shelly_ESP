@@ -217,10 +217,19 @@ function updateOnaData() {
 }
 
 
+let lastOnaFetch = 0;
+
 async function refreshData() {
   await updatePowerData();
   await updateEnergyData();
-  await updateOnaData();
+
+  // ONA data does not change frequently, so we fetch it only once per minute to reduce load
+  const now = Date.now();
+  if (now - lastOnaFetch >= 60000) {
+    lastOnaFetch = now;
+    await updateOnaData();
+  }
+
   updateTimestamp();
 }
 
