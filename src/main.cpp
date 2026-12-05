@@ -440,6 +440,13 @@ void setup(void)
   server.on("/rpc/WiFi.GetStatus", AsyncWebRequestMethod::HTTP_GET, [](AsyncWebServerRequest *request) {
     sendJsonRpcResult<256>(request, wifiGetStatus);
   });
+#ifdef ONA_ACTIVE
+  server.on("/rpc/ONA.GetStatus", AsyncWebRequestMethod::HTTP_GET, [](AsyncWebServerRequest *request) {
+    request->send(200, "application/json", ona_lastResponse);
+  });
+#endif
+
+
 
   // Thread-safe JSON-RPC POST payload assembler
   server.on("/rpc", AsyncWebRequestMethod::HTTP_POST, 
