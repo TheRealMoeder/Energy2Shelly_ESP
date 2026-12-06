@@ -88,7 +88,7 @@ bool parseTibberPulse() {
       String encoded = base64::encode(auth);
       encoded.replace("\n", ""); // Prevent line-wrap breaks in HTTP headers
       encoded.replace("\r", "");
-      String authHeader = F("Basic ") + encoded;
+      String authHeader = "Basic " + encoded;
 
       request->setReqHeader(F("Authorization"), authHeader.c_str());
       request->setReqHeader(F("Connection"), F("close")); // needed? or let the server decide? TibberPulse is HTTP/1.1
