@@ -36,6 +36,8 @@
 
 #include <DNSServer.h>
 
+#include <asyncHTTPrequest.h>
+
 // File system
 #include <LittleFS.h>
 
@@ -370,7 +372,7 @@ extern AsyncWebSocket webSocket;
 extern uint16_t wifi_reconnect_attempts;
 
 extern WiFiUDP* Udp;
-extern HTTPClient* http;
+extern asyncHTTPrequest *request;
 extern WiFiUDP UdpRPC;
 extern void onWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len);
 
