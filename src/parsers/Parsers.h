@@ -2,6 +2,7 @@
 #define PARSERS_H
 
 #include <Arduino.h>
+#include "HttpParser.h"
 
 void queryHTTP();
 void mqtt_callback(char *topic, byte *payload, unsigned int length);
