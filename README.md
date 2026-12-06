@@ -15,25 +15,20 @@ SMA Multicast code is based on https://www.mikrocontroller.net/topic/559607
 Compile and flash for your microcontroller using [PlatformIO](https://platformio.org/)
 ## Option 2: Flash pre-compiled binary via browser 
 Connect your ESP to your PC using USB and follow the instructions on the [webflasher](https://therealmoeder.github.io/Energy2Shelly_ESP/)
+  
+![webflasher](./screenshots/screenshot_08.png)
   > [!NOTE]
   > If you have trouble connecting to your ESP32-S3 or C3, hold BOOT and press RESET once before starting webflasher.
-
-## Option 3: OTA update if you have previously installed Energy2Shelly
-Directly download a matching OTA-binary for your ESP device from the releases page and install the over-the-air update using WifiManager on your Energy2Shelly.<br>
-
+ 
 ### Reconfiguration & Software Updates
-After a successful initial setup, **WiFiManager no longer runs in Access Point (AP) mode**. You do not need to connect to a temporary Wi-Fi network anymore. Instead, the device is now available **locally within your home network**.
+After a successful initial setup, **Energy2Shelly no longer runs in Access Point (AP) mode**. You do not need to connect to a temporary Wi-Fi network anymore. Instead, the device is now available **locally within your home network**.
 
-To re-enter WiFiManager for updates or parameter changes:
-
-1. Make sure your computer or smartphone is connected to the **same home network** as the device.
-2. Navigate to `http://<your-device-ip>/update` to reboot the device into configuration mode. Webpage will reload in about 20s
-3. Once the system has restarted, you can:
-   * Use `http://<your-device-ip>/update` to perform an **OTA software update**. After OTA update, webpage will reload in about 20s
-   * Use the interface to **adjust parameters** and reconfigure your settings.
 
 > 💡 **Tip:** If the page does not appear or shows an error after the reboot, **refresh/reload your browser**  to force a clean reconnect.
 
+
+## Option 3: OTA
+You can download new firmwares from the homepage to your computer and perform with **update** an OTA update.
 
 ## Option 4: Factory reset, if everything went wrong
 Press 5 times reset button of the device within 60s. This will erase all configs and reboots in a fresh setup
@@ -43,9 +38,22 @@ Press 5 times reset button of the device within 60s. This will erase all configs
 #### 1. Power device and wait for a hotspot named "Energy2Shelly"
 #### 2. Connect to that hotspot
 #### 3. Enter wifi data using the captive portal or by opening http://192.168.4.1/
+Click on **Configure Parameters** and a list of local available networks is presented. If the correct one is not in the list, go back to home page and enter configure parameters again. Chose a network and enter the password. Device needs a reset.
+
+![wifi](./screenshots/screenshot_10.png)
+
 #### 4. Check if your device is visible in the WLAN. <code>http://IP-address</code><br>
+You can find the IP number in your router homepage or use **Scan Device IP** buttom from the [webflasher](https://therealmoeder.github.io/Energy2Shelly_ESP/). The guessed local subnetwork will be shown. If it is not properly detected, change the IP subnetwork to your needs. Then press **Scan local IPs**
+
+![scan](./screenshots/screenshot_09.png)
+
+Chose the new avaible device, press **Open**
+
+If **Scan Device IP** is not working properly it is very likely some security settings are causing it. Download [scan.html](https://therealmoeder.github.io/Energy2Shelly_ESP/.github/pages/scan.html) and store it on your local drive. Open from your local drive.
+
 #### 5. go to configuration page and enter the detailed configuration.
-     The device will ask for user and password. Default: empty. In configuration you can set a password. User name is not used; let it empty.
+
+The device will ask for user and password. Default: empty. In configuration you can set a password. User name is not used; let it empty.
 
   #### The following options are available:
   - <code>MQTT</code>

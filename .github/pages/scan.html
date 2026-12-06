@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Energy2Shelly ESP - Device Scanner</title>
+  <style>
+    :root {
+      --bg-top: #020617;
+      --bg-bottom: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --link: #60a5fa;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, var(--bg-top), var(--bg-bottom));
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    /* Notice Banner */
+    .notice {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: var(--text);
+      margin-bottom: 22px;
+    }
+
+    /* Input + Scan Button Row */
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      max-width: 260px;
+      padding: 12px 16px;
+      font-size: 1.05rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 1.05rem;
+      font-weight: 500;
+      border-radius: 10px;
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #statusText {
+      margin: 0 0 18px;
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    /* Segmented Device Cards */
+    #deviceList {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #deviceList li {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      transition: border-color 0.2s;
+    }
+
+    #deviceList li:hover {
+      border-color: var(--accent);
+    }
+
+    .device-header {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .device-ip {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Clickable mDNS Badge */
+    .mdns-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      color: var(--link);
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .mdns-badge:hover {
+      border-color: var(--link);
+      color: #fff;
+    }
+
+    .meta {
+      margin-top: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* High-Visibility Open Button */
+    .open-link {
+      color: var(--link);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 1.05rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .open-link:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Mobile Layout */
+    @media (max-width: 500px) {
+      .controls {
+        flex-direction: column;
+      }
+      input[type="text"] {
+        max-width: 100%;
+      }
+      #deviceList li {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .open-link {
+        align-self: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Energy2Shelly Device Scanner</h1>
+
+    <div class="notice">
+      <strong>Note:</strong> If hosted on GitHub Pages (HTTPS), enable <em>Insecure Content</em> in your browser's site settings so it can scan local HTTP devices.
+    </div>
+
+    <div class="controls">
+      <input type="text" id="subnet" value="192.168.178." placeholder="e.g. 192.168.178.">
+      <button id="scanBtn" onclick="scanNetwork()">Scan Local IPs</button>
+    </div>
+
+    <p id="statusText">Ready to scan.</p>
+    <ul id="deviceList"></ul>
+  </div>
+  <script>
+    // Auto-detect user's local IPv4 subnet
+    async function detectLocalSubnet() {
+      try {
+        const rtcIp = await new Promise((resolve) => {
+          const pc = new RTCPeerConnection({ iceServers: [] });
+          pc.createDataChannel('');
+          pc.createOffer().then((offer) => pc.setLocalDescription(offer));
+
+          pc.onicecandidate = (event) => {
+            if (!event || !event.candidate) return;
+            const match = event.candidate.candidate.match(
+              /\b(192\.168\.\d{1,3}|10\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3})\.\d{1,3}\b/
+            );
+            if (match) {
+              pc.close();
+              resolve(match[1] + '.');
+            }
+          };
+
+          setTimeout(() => {
+            pc.close();
+            resolve(null);
+          }, 600);
+        });
+
+        if (rtcIp) return rtcIp;
+      } catch (_) {}
+
+      const commonSubnets = [
+        '192.168.178.', // Fritz!Box
+        '192.168.1.',   // TP-Link / Asus / Ubiquiti
+        '192.168.0.',   // Vodafone / Netgear / D-Link
+        '192.168.2.',   // Telekom Speedport
+        '10.0.0.'       // Apple / custom
+      ];
+
+      const probes = commonSubnets.map(async (subnet) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 500);
+        try {
+          await fetch(`http://${subnet}1/`, {
+            mode: 'no-cors',
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          return subnet;
+        } catch (_) {
+          clearTimeout(timer);
+          return null;
+        }
+      });
+
+      const results = await Promise.all(probes);
+      return results.find((s) => s !== null) || '192.168.178.';
+    }
+
+    // Query a single IP for Shelly status & mDNS device info
+    async function checkIp(ip, timeoutMs = 1500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        const response = await fetch(`http://${ip}/rpc/Shelly.GetStatus`, {
+          signal: controller.signal,
+          mode: 'cors'
+        });
+        clearTimeout(timer);
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data && (data.sys || data['em:0'] || data.wifi)) {
+            let info = null;
+            try {
+              const infoCtrl = new AbortController();
+              const infoTimer = setTimeout(() => infoCtrl.abort(), 1000);
+              const infoRes = await fetch(`http://${ip}/rpc/Shelly.GetDeviceInfo`, {
+                signal: infoCtrl.signal,
+                mode: 'cors'
+              });
+              clearTimeout(infoTimer);
+              if (infoRes.ok) {
+                info = await infoRes.json();
+              }
+            } catch (_) {}
+
+            return { ip, data, info };
+          }
+        }
+      } catch (_) {
+        clearTimeout(timer);
+      }
+      return null;
+    }
+
+    // Scan all 254 IPs in batches of 25
+    async function scanNetwork() {
+      const subnetInput = document.getElementById('subnet').value.trim();
+      const subnet = subnetInput.endsWith('.') ? subnetInput : `${subnetInput}.`;
+      const statusText = document.getElementById('statusText');
+      const deviceList = document.getElementById('deviceList');
+      const scanBtn = document.getElementById('scanBtn');
+
+      deviceList.innerHTML = '';
+      scanBtn.disabled = true;
+      let foundCount = 0;
+
+      const batchSize = 25;
+      for (let start = 1; start <= 254; start += batchSize) {
+        const end = Math.min(start + batchSize - 1, 254);
+        statusText.textContent = `Scanning ${subnet}${start} – ${subnet}${end}...`;
+
+        const promises = [];
+        for (let i = start; i <= end; i++) {
+          promises.push(checkIp(`${subnet}${i}`));
+        }
+
+        const results = await Promise.all(promises);
+        results.forEach(result => {
+          if (result) {
+            foundCount++;
+            const { ip, data, info } = result;
+            const mac = data.sys?.mac || info?.mac || 'Unknown MAC';
+            const power = data['em:0']?.total_act_power !== undefined
+              ? `${data['em:0'].total_act_power.toFixed(1)} W`
+              : 'N/A';
+            const rssi = data.wifi?.rssi !== undefined ? `${data.wifi.rssi} dBm` : '';
+
+            const rawName = info?.id || '';
+            const mdnsHost = rawName ? `${rawName.toLowerCase()}.local` : '';
+            const mdnsHtml = mdnsHost
+              ? `<a class="mdns-badge" href="http://${mdnsHost}" target="_blank" rel="noopener" title="Open via mDNS">${mdnsHost}</a>`
+              : '';
+
+            const li = document.createElement('li');
+            li.innerHTML = `
+              <div>
+                <div class="device-header">
+                  <span class="device-ip">${ip}</span>
+                  ${mdnsHtml}
+                </div>
+                <div class="meta">MAC: ${mac} &bull; Power: ${power} ${rssi ? `&bull; Wi-Fi: ${rssi}` : ''}</div>
+              </div>
+              <a class="open-link" href="http://${ip}" target="_blank" rel="noopener">Open &rarr;</a>
+            `;
+            deviceList.appendChild(li);
+          }
+        });
+      }
+
+      statusText.textContent = `Scan complete. Found ${foundCount} device(s).`;
+      scanBtn.disabled = false;
+    }
+
+    // Run subnet detection on page load
+    window.addEventListener('DOMContentLoaded', async () => {
+      const subnetInput = document.getElementById('subnet');
+      const statusText = document.getElementById('statusText');
+      const detected = await detectLocalSubnet();
+      subnetInput.value = detected;
+      statusText.textContent = `Ready to scan (${detected}x).`;
+    });
+  </script>
+
+</body>
+</html>
