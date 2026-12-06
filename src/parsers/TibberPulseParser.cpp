@@ -32,13 +32,13 @@ void onTibberData(void* optParm, asyncHTTPrequest* req, size_t available) {
       uint8_t val = buf[i];
       tibber_byte_counter++;
 
-      if (success_counter < 10) {
-        DEBUG_SERIAL.printf("%02x ", val);
+      if (success_counter < 10) {        
+        DEBUG_SERIAL.printf_P(PSTR("%02x "), val);
       }
 
       sml_states_t s = smlParseByte(val);
       if (s == SML_UNEXPECTED) {
-        DEBUG_SERIAL.printf(">>> Unexpected byte >%02X<! <<<\n", val);
+        DEBUG_SERIAL.printf_P(PSTR(">>> Unexpected byte >%02X<! <<<\n"), val);
       } else if (s == SML_FINAL) {
         success_counter = 10;
         tibber_parsed_ok = true;
@@ -52,9 +52,10 @@ void onTibberReadyState(void* optParm, asyncHTTPrequest* req, int readyState) {
   if (readyState == 4) { // 4 = readyStateDone
     int code = req->responseHTTPcode();
     if (code == 200) {
-      DEBUG_SERIAL.printf("\nSML, Number of bytes parsed: %u\n", tibber_byte_counter);
+      DEBUG_SERIAL.print(F("\nSML, Number of bytes parsed: "));
+      DEBUG_SERIAL.println(tibber_byte_counter);
     } else {
-      DEBUG_SERIAL.printf("HTTP request failed, error code: %d\n", code);
+      DEBUG_SERIAL.printf_P(PSTR("HTTP request failed, error code: %d\n"), code);
     }
 
     if (!tibber_parsed_ok) {
@@ -79,7 +80,7 @@ bool parseTibberPulse() {
 
     char url[128];
     snprintf_P(url, sizeof(url), PSTR("http://%s%s%u"), tibber_host, tibber_rpc[guess], tibber_nodeid);
-    DEBUG_SERIAL.printf("Querying TibberPulse raw SML URL:%s, user:%s\r\n", url, tibber_user);
+    DEBUG_SERIAL.printf_P(PSTR("Querying TibberPulse raw SML URL:%s, user:%s\r\n"), url, tibber_user);
 
     if (request->open("GET", url)) {
       // Build Basic Auth header: "Basic " + base64("user:password")
@@ -87,10 +88,10 @@ bool parseTibberPulse() {
       String encoded = base64::encode(auth);
       encoded.replace("\n", ""); // Prevent line-wrap breaks in HTTP headers
       encoded.replace("\r", "");
-      String authHeader = "Basic " + encoded;
+      String authHeader = F("Basic ") + encoded;
 
-      request->setReqHeader("Authorization", authHeader.c_str());
-      request->setReqHeader("Connection", "close"); // needed? or let the server decide? TibberPulse is HTTP/1.1
+      request->setReqHeader(F("Authorization"), authHeader.c_str());
+      request->setReqHeader(F("Connection"), F("close")); // needed? or let the server decide? TibberPulse is HTTP/1.1
       request->send();
       return true; // Request successfully started
     }
