@@ -73,7 +73,7 @@ button:hover{background:#2563eb}
 
 button.secondary{background:#334155;margin-top:12px}
 button.secondary:hover{background:#475569}
-
+#scanBtn{margin-top:12px}
 /* modal */
 #downloadModal{
   display:none;
@@ -164,6 +164,8 @@ button.secondary:hover{background:#475569}
     <button id="downloadBtn" class="secondary">
       Download Firmware (.bin)
     </button>
+
+    <button id="scanBtn">Scan Device IP</button>
 
     <div class="info" id="hint">
       Use Chrome or Edge • USB required
@@ -288,7 +290,11 @@ modal.addEventListener("click", (e) => {
     modal.style.display = "none";
   }
 });
-</script>
 
+document.getElementById("scanBtn").addEventListener("click", () => {
+  window.open("scan.html", "_blank", "noopener");
+});
+
+</script>
 </body>
 </html>
