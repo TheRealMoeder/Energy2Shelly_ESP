@@ -73,7 +73,7 @@ AsyncWebServer server(80);
 AsyncWebSocket webSocket("/rpc");
 AsyncWebSocket wsConsole("/consolews");
 WiFiUDP* Udp = nullptr;
-HTTPClient* http = nullptr;
+asyncHTTPrequest *request = nullptr;
 WiFiUDP UdpRPC;
 uint16_t wifi_reconnect_attempts = 0;
 DNSServer dnsServer;
@@ -106,10 +106,10 @@ static void destroyClientObjects()
     mqtt_client = nullptr;
   }
 
-  if (http != nullptr) {
-    http->end();
-    delete http;
-    http = nullptr;
+  if (request != nullptr) {
+    request->abort();
+    delete request;
+    request = nullptr;
   }
 
   if (Udp != nullptr) {
