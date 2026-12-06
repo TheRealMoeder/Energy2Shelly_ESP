@@ -1,8 +1,5 @@
 #include "../config/Configuration.h"
 #include "../data/DataProcessing.h"
-#include <asyncHTTPrequest.h>
-
-asyncHTTPrequest request;
 
 // Callback function (acts as your checker when data is ready)
 void onHttpResponse(void* optParm, asyncHTTPrequest* req, int readyState) {
@@ -29,16 +26,17 @@ void onHttpResponse(void* optParm, asyncHTTPrequest* req, int readyState) {
 }
 
 void HTTPsetup() {
-  request.setDebug(false);
-  request.onReadyStateChange(onHttpResponse);
+  request->setDebug(false);
+  request->onReadyStateChange(onHttpResponse);
 }
 
 void queryHTTP() {
   // 0 = readyStateUnsent, 4 = readyStateDone
-  if (request.readyState() == 0 || request.readyState() == 4) {
+  if (request->readyState() == 0 || request->readyState() == 4) {
     DEBUG_SERIAL.println(F("Querying HTTP source (Async)"));
-    if (request.open("GET", http_server)) {
-      request.send();
+    if (request->open("GET", http_server)) {
+      request->setReqHeader("Connection", "close");
+      request->send();
     }
   }
 }
