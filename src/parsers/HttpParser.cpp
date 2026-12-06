@@ -1,13 +1,25 @@
 #include "../config/Configuration.h"
 #include "../data/DataProcessing.h"
 
-// Callback function (acts as your checker when data is ready)
+// Lightweight adapter so ArduinoJson can read directly from asyncHTTPrequest's xbuf
+struct AsyncReqReader {
+  asyncHTTPrequest* req;
+  int read() {
+    uint8_t c;
+    return (req->responseRead(&c, 1) == 1) ? c : -1;
+  }
+  size_t readBytes(char* buffer, size_t length) {
+    return req->responseRead((uint8_t*)buffer, length);
+  }
+};
+
 void onHttpResponse(void* optParm, asyncHTTPrequest* req, int readyState) {
   if (readyState == 4) { // 4 = readyStateDone
     if (req->responseHTTPcode() == 200) {
       JsonDocument json;
-      DeserializationError error = deserializeJson(json, req->responseText());
+      AsyncReqReader reader{req}; // Reads 64-byte chunks directly—no responseText() String!
 
+      DeserializationError error = deserializeJson(json, reader);
       if (!error) {
         if (strcmp(power_path, "") == 0) {
           DEBUG_SERIAL.println(F("HTTP query: no JSONPath for power data provided"));
@@ -15,12 +27,10 @@ void onHttpResponse(void* optParm, asyncHTTPrequest* req, int readyState) {
           setJsonPathPower(json);
         }
       } else {
-        DEBUG_SERIAL.print(F("JSON Deserialization Error: "));
-        DEBUG_SERIAL.println(error.c_str());
+        DEBUG_SERIAL.printf_P(PSTR("JSON Deserialization Error: %s\n"), error.c_str());
       }
     } else {
-      DEBUG_SERIAL.print(F("HTTP Error:"));
-      DEBUG_SERIAL.println(req->responseHTTPcode());
+      DEBUG_SERIAL.printf_P(PSTR("HTTP Error: %d\n"), req->responseHTTPcode());
     }
   }
 }
