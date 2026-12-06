@@ -518,6 +518,11 @@ void WifiManagerSetup(bool SW_update)
   init_parameters();
   filter["wifi"]=true; filter["shelly"]=true;
   load_filtered_parameters(filter); 
+
+#ifdef ESP32
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+#endif
+
   if (config_doc["wifi"]["ssid"] == "") // check for valid WiFi credentials, if not present, start config portal
   {
       DEBUG_SERIAL.println(F("No WiFi credentials found, starting config portal..."));
