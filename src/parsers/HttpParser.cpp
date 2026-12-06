@@ -18,10 +18,12 @@ void onHttpResponse(void* optParm, asyncHTTPrequest* req, int readyState) {
           setJsonPathPower(json);
         }
       } else {
-        DEBUG_SERIAL.printf("JSON Deserialization Error: %s\n", error.c_str());
+        DEBUG_SERIAL.printf(F("JSON Deserialization Error: "));
+        DEBUG_SERIAL.println(error.c_str());
       }
     } else {
-      DEBUG_SERIAL.printf("HTTP Error: %d\n", req->responseHTTPcode());
+      DEBUG_SERIAL.printf(F("HTTP Error:"));
+      DEBUG_SERIAL.println(req->responseHTTPcode());
     }
   }
 }
