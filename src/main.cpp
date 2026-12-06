@@ -535,6 +535,8 @@ void setup(void)
       break;
 
       case input_type_enum::HTTP:
+      break;
+
       case input_type_enum::TIBBERPULSE:
       http = new HTTPClient();
       http->useHTTP10(true);
@@ -598,6 +600,7 @@ void worker_loop(int currentMillis)
       }
       break;
     case input_type_enum::HTTP:
+      checkHTTPTimeout();
       if (currentMillis - startMillis >= query_period_http_u32)
       {
         queryHTTP();

@@ -33,7 +33,6 @@ const char RESET_HTML_END[] PROGMEM = R"rawhtml(
 </body></html>
 )rawhtml";
 
-
 const char UPDATE_HTML[] PROGMEM = R"rawhtml(
 <!DOCTYPE html><html><head><title>Update Confirmation</title>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -68,12 +67,9 @@ const char UPDATE_ERROR_HTML[] PROGMEM = R"rawhtml(
 
 #define STRINGIFY(x) #x
 #define TOSTRING(x) STRINGIFY(x)
-  
 
-#define X(name, val)      "\"" #name "\": " TOSTRING(val) ",\n"
+#define X(name, val) "\"" #name "\": " TOSTRING(val) ",\n"
 #define X_LAST(name, val) "\"" #name "\": " TOSTRING(val) "\n"
-
-
 
 const char CONFIG_PAGE_HTML[] PROGMEM = R"=====(  
 <!DOCTYPE html>
@@ -530,7 +526,12 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                     label: "Query Period (ms)",
                     max_length : 26,
                     description: "The period in milliseconds for querying the HTTP server."
-                }              
+                },
+                fallback_power: {
+                    label: "Fallback Power (W)",
+                    max_length: 12,
+                    description: "Total power assumed after 5 minutes without valid HTTP data. The power offset is still applied. Default: 0 W."
+                }
             },
    
             json: {
@@ -539,7 +540,7 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                 _show_if: ["HTTP", "MQTT"],
                 power_path: {
                     label: "Power Path",
-                    description: "The path to retrieve power data from the JSON server.",
+                    description: "The path to retrieve power data from the JSON server. (Write 'TRIPHASE' for three-phase data and use L1/L2/L3 paths below.)",
                     max_length : 60
                 },
                 pwr_export_path: {
@@ -718,7 +719,7 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
     }
 }
     const INPUT_TYPE_ENUM = {
-)=====" INPUT_TYPE_LIST  R"=====(
+)=====" INPUT_TYPE_LIST R"=====(
    
 };
 
