@@ -36,7 +36,10 @@
 
 #include <DNSServer.h>
 
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #include <asyncHTTPrequest.h>
+#pragma GCC diagnostic pop
 
 // File system
 #include <LittleFS.h>
