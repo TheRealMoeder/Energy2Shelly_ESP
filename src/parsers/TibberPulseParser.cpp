@@ -75,6 +75,7 @@ void onTibberReadyState(void* optParm, asyncHTTPrequest* req, int readyState) {
     if (code == 200) {
       DEBUG_SERIAL.print(F("\nSML, Number of bytes parsed: "));
       DEBUG_SERIAL.println(tibber_byte_counter);
+      tibber_byte_counter = 0;
     } else {
       DEBUG_SERIAL.printf_P(PSTR("HTTP request failed, error code: %d\n"), code);
     }
@@ -96,8 +97,7 @@ void TibberPulseSetup() {
 // Call periodically in loop() (non-blocking)
 bool parseTibberPulse() {
   if (request->readyState() == 0 || request->readyState() == 4) {
-    tibber_parsed_ok = false;
-    tibber_byte_counter = 0;
+    tibber_parsed_ok = false;    
 
     char url[128];
     snprintf_P(url, sizeof(url), PSTR("http://%s%s%u"), tibber_host, tibber_rpc[guess], tibber_nodeid);
