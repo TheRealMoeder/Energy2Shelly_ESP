@@ -1,4 +1,5 @@
 #include "Configuration.h"
+#include "../utils/webconsole.h"
 #include "../utils/utils.h"
 #include "../parsers/SunspecParser.h"
 const char* configPath = "/config.json";
@@ -478,7 +479,7 @@ void load_filtered_parameters(JsonVariantConst filter) {
 
 #if DEBUG
 WebDebugLogger DebugConsole;
-volatile bool enableConsoleOutputSerial = true;
+bool enableConsoleOutputSerial = true;
 volatile bool enableConsoleOutputWeb = true;
 
 #else
