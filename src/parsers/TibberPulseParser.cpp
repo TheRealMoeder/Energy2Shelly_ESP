@@ -21,31 +21,52 @@ void TibberPulse_URL_guesser(void) {
   }
 }
 
+#define ONTIBBER_BUFFER_SIZE 64
+
 // 1. Streams incoming binary SML bytes as TCP packets arrive
 void onTibberData(void* optParm, asyncHTTPrequest* req, size_t available) {
-  if (req->responseHTTPcode() != 200) return;
+    if (req->responseHTTPcode() != 200) return;
 
-  uint8_t buf[64];
-  while (req->available() > 0) {
-    size_t len = req->responseRead(buf, sizeof(buf));
-    for (size_t i = 0; i < len; i++) {
-      uint8_t val = buf[i];
-      tibber_byte_counter++;
+    uint8_t buf[ONTIBBER_BUFFER_SIZE];
+    // buffer hex output for logging: 3 chars per byte (delimiter + 2 hex) + null terminator
+    char hexBuf[ONTIBBER_BUFFER_SIZE * 3 + 1]; 
+    // lookup table for fast hex conversion
+    static const char hexChars[] PROGMEM = "0123456789abcdef";
 
-      if (success_counter < 10) {        
-        DEBUG_SERIAL.printf_P(PSTR("%02x "), val);
-      }
+    while (true) {
+        size_t len = req->responseRead(buf, sizeof(buf));
+        if (len == 0) break;
 
-      sml_states_t s = smlParseByte(val);
-      if (s == SML_UNEXPECTED) {
-        DEBUG_SERIAL.printf_P(PSTR(">>> Unexpected byte >%02X<! <<<\n"), val);
-      } else if (s == SML_FINAL) {
-        success_counter = 10;
-        tibber_parsed_ok = true;
-      }
+        size_t hexIdx = 0;
+        bool logHex = (success_counter < 10);
+
+        for (size_t i = 0; i < len; i++) {
+            uint8_t val = buf[i];
+            tibber_byte_counter++;
+
+            sml_states_t s = smlParseByte(val);
+
+            // byte to hex output for logging, if enabled
+            if (logHex && (hexIdx + 3 < sizeof(hexBuf))) {
+                hexBuf[hexIdx++] = (s == SML_UNEXPECTED) ? '%' : ' ';
+                hexBuf[hexIdx++] = pgm_read_byte(&hexChars[(val >> 4) & 0x0F]);
+                hexBuf[hexIdx++] = pgm_read_byte(&hexChars[val & 0x0F]);
+            }
+
+            if (s == SML_FINAL) {
+                success_counter = 10;
+                tibber_parsed_ok = true;
+                logHex = false; 
+            }
+        }
+
+        if (hexIdx > 0) {
+            hexBuf[hexIdx] = '\0';
+            DEBUG_SERIAL.print(hexBuf);
+        }
     }
-  }
 }
+
 
 // 2. Handles request completion, HTTP errors, and URL fallback guessing
 void onTibberReadyState(void* optParm, asyncHTTPrequest* req, int readyState) {
