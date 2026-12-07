@@ -21,7 +21,7 @@ void TibberPulse_URL_guesser(void) {
   }
 }
 
-#define ONTIBBER_BUFFER_SIZE 64
+#define ONTIBBER_BUFFER_SIZE 32
 
 // 1. Streams incoming binary SML bytes as TCP packets arrive
 void onTibberData(void* optParm, asyncHTTPrequest* req, size_t available) {
