@@ -80,9 +80,7 @@ void onTibberReadyState(void* optParm, asyncHTTPrequest* req, int readyState) {
       DEBUG_SERIAL.printf_P(PSTR("HTTP request failed, error code: %d\n"), code);
     }
 
-    if (!tibber_parsed_ok) {
-      TibberPulse_URL_guesser();
-    }
+   
   }
 }
 
@@ -97,6 +95,9 @@ void TibberPulseSetup() {
 // Call periodically in loop() (non-blocking)
 bool parseTibberPulse() {
   if (request->readyState() == 0 || request->readyState() == 4) {
+     if (!tibber_parsed_ok) {
+      TibberPulse_URL_guesser();
+    }
     tibber_parsed_ok = false;    
 
     char url[128];
