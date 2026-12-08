@@ -2,8 +2,8 @@
 #include "config/Configuration.h"
 
 extern AsyncWebSocket wsConsole;
-extern bool enableConsoleOutputSerial;
-extern volatile bool enableConsoleOutputWeb; 
+extern volatile bool enableConsoleOutputSerial;
+extern volatile bool enableConsoleOutputWeb;
 
 class WebDebugLogger : public Print {
 private:
@@ -18,8 +18,8 @@ private:
         static const size_t QUEUE_SIZE = 1024;
         #define LOGGER_LOCK()       noInterrupts()
         #define LOGGER_UNLOCK()     interrupts()
-        #define LOGGER_LOCK_ISR()   
-        #define LOGGER_UNLOCK_ISR()
+        #define LOGGER_LOCK_ISR()   noInterrupts()
+        #define LOGGER_UNLOCK_ISR() interrupts()
     #else
         static const size_t QUEUE_SIZE = 512;
         #define LOGGER_LOCK()
@@ -28,43 +28,68 @@ private:
         #define LOGGER_UNLOCK_ISR()
     #endif
 
-    volatile char queue[QUEUE_SIZE];
-    volatile size_t head = 0;
-    volatile size_t tail = 0;
-    volatile size_t droppedBytes = 0;
+    // NOTE: Do NOT mark queue volatile so memcpy() works cleanly;
+    // head, tail, and droppedBytes are protected by portMUX spinlock.
+    char queue[QUEUE_SIZE];
+    size_t head = 0;
+    size_t tail = 0;
+    size_t droppedBytes = 0;
 
-    // safeguard: returns the number of free bytes in the queue (not including the byte needed to distinguish full/empty)
-    size_t getFreeSpaceUnsafe() const {
+    // Cache WebSocket client presence safely from loop() (Core 1)
+    volatile bool hasWebClients = false;
+
+    inline size_t getFreeSpaceUnsafe() const {
         if (head >= tail) {
             return QUEUE_SIZE - (head - tail) - 1;
         }
         return tail - head - 1;
     }
 
-    //safeguard: returns the number of bytes currently in the queue
-    void clearQueueUnsafe() {
+    inline void clearQueueUnsafe() {
         tail = head;
         droppedBytes = 0;
     }
 
-    // within lock, central byte write
-    void writeCharUnsafe(uint8_t character) {
-        if (getFreeSpaceUnsafe() > 0) {
-            if (droppedBytes > 0 && getFreeSpaceUnsafe() > 45) {
-                char overflowMsg[45];
-                int len = snprintf(overflowMsg, sizeof(overflowMsg), "\n[Logger Overflow: %zu bytes dropped]\n", droppedBytes);
-                
-                for (int i = 0; i < len; i++) {
-                    queue[head] = overflowMsg[i];
-                    head = (head + 1) % QUEUE_SIZE;
-                }
-                droppedBytes = 0; 
-            }
+    // Fast, flash-free overflow notice safe for Core 0, Core 1, and ISRs
+    void IRAM_ATTR writeOverflowNoticeUnsafe() {
+        static const char prefix[] = "\n[Logger Overflow: ";
+        static const char suffix[] = "B dropped]\n";
 
+        char numBuf[12];
+        size_t val = droppedBytes;
+        int numLen = 0;
+        do {
+            numBuf[numLen++] = '0' + (val % 10);
+            val /= 10;
+        } while (val > 0 && numLen < (int)sizeof(numBuf));
+
+        size_t totalNotice = (sizeof(prefix) - 1) + numLen + (sizeof(suffix) - 1);
+        if (getFreeSpaceUnsafe() <= totalNotice) return;
+
+        for (size_t i = 0; i < sizeof(prefix) - 1; i++) {
+            queue[head] = prefix[i];
+            head = (head + 1) % QUEUE_SIZE;
+        }
+        for (int i = numLen - 1; i >= 0; i--) {
+            queue[head] = numBuf[i];
+            head = (head + 1) % QUEUE_SIZE;
+        }
+        for (size_t i = 0; i < sizeof(suffix) - 1; i++) {
+            queue[head] = suffix[i];
+            head = (head + 1) % QUEUE_SIZE;
+        }
+        droppedBytes = 0;
+    }
+
+    inline void IRAM_ATTR writeCharUnsafe(uint8_t character) {
+        if (droppedBytes > 0) {
+            writeOverflowNoticeUnsafe();
+        }
+        if (getFreeSpaceUnsafe() > 0) {
             queue[head] = (char)character;
             head = (head + 1) % QUEUE_SIZE;
         } else {
-            droppedBytes = droppedBytes + 1;
+            droppedBytes++;
         }
     }
 
@@ -79,119 +104,102 @@ public:
         LOGGER_UNLOCK();
     }
 
-    // write single char, core0 and core1 safe, but NOT for ISR
+    // Core 0 & Core 1 safe: ONLY enqueues to RAM under spinlock (never touches Serial or wsConsole)
     virtual size_t write(uint8_t character) override {
-        if (enableConsoleOutputSerial) Serial.write(character);
-        if (!enableConsoleOutputWeb) return 1;
+        if (!enableConsoleOutputSerial && !(enableConsoleOutputWeb && hasWebClients)) {
+            return 1;
+        }
 
         LOGGER_LOCK();
-        if (wsConsole.count() == 0) {
-            if (head != tail) clearQueueUnsafe();
-        } else {
-            writeCharUnsafe(character);
-        }
+        writeCharUnsafe(character);
         LOGGER_UNLOCK();
-
         return 1;
     }
 
-    // write longer block, not safe in ISR
+    // Core 0 & Core 1 safe block write
     virtual size_t write(const uint8_t *buffer, size_t size) override {
-        if (enableConsoleOutputSerial) Serial.write(buffer, size);
-        if (!enableConsoleOutputWeb || size == 0) return size;
+        if (size == 0 || !buffer) return 0;
+        if (!enableConsoleOutputSerial && !(enableConsoleOutputWeb && hasWebClients)) {
+            return size;
+        }
 
         LOGGER_LOCK();
-        if (wsConsole.count() == 0) {
-            if (head != tail) clearQueueUnsafe();
-        } else {
-            for (size_t i = 0; i < size; i++) {
-                writeCharUnsafe(buffer[i]);
-            }
+        for (size_t i = 0; i < size; i++) {
+            writeCharUnsafe(buffer[i]);
         }
         LOGGER_UNLOCK();
-
         return size;
     }
 
-    // special handling for ISR debug write, NO FLASH! accessed allowed
+    // ISR safe (IRAM only, no snprintf/flash access)
     void IRAM_ATTR writeFromISR(const char* msg) {
-        if (!enableConsoleOutputWeb || !msg) return;
+        if (!msg) return;
+        if (!enableConsoleOutputSerial && !(enableConsoleOutputWeb && hasWebClients)) {
+            return;
+        }
 
         LOGGER_LOCK_ISR();
         while (*msg) {
-            size_t nextHead = (head + 1) % QUEUE_SIZE;
-            if (nextHead != tail) {
-                queue[head] = *msg;
-                head = nextHead;
-            } else {
-                droppedBytes = droppedBytes + 1;
-            }
-            msg++;
+            writeCharUnsafe((uint8_t)*msg++);
         }
         LOGGER_UNLOCK_ISR();
     }
 
-    // needs to be called in loop() to send data over WebSocket, core0 and core1 safe
+    // MUST be called regularly in loop() on Core 1: drains ring buffer to Serial & WebSocket
     void handleQueue() {
-        if (wsConsole.count() == 0) {
+        bool webActive = enableConsoleOutputWeb && (wsConsole.count() > 0);
+        hasWebClients = webActive;
+
+        bool serialActive = enableConsoleOutputSerial;
+
+        if (!serialActive && !webActive) {
             clearQueue();
             return;
         }
 
-        if (!wsConsole.availableForWriteAll()) return; 
-
-        size_t currentTail = 0;
-        size_t sendLength = 0;
+        // Snapshot head & tail under lock, then copy a linear chunk out to a local stack buffer
+        // so Serial.write() and wsConsole.textAll() never hold the spinlock or race with producers.
+        char txBuf[256];
+        size_t chunkLen = 0;
 
         LOGGER_LOCK();
-
         if (head == tail) {
             LOGGER_UNLOCK();
             return;
         }
 
-        currentTail = tail;
-        size_t currentHead = head;
-        size_t maxLinearBytes = (currentHead >= currentTail) ? (currentHead - currentTail) : (QUEUE_SIZE - currentTail);
-        bool foundNewline = false;
+        size_t avail = (head >= tail) ? (head - tail) : (QUEUE_SIZE - tail + head);
+        if (avail > sizeof(txBuf)) avail = sizeof(txBuf);
 
-        for (size_t i = 0; i < maxLinearBytes; i++) {
-            sendLength++;
-            if (queue[currentTail + i] == '\n') { 
-                foundNewline = true;
-                break; 
+        // Prefer stopping right after a newline so WebSocket frames stay line-aligned
+        size_t newlinePos = 0;
+        for (size_t i = 0; i < avail; i++) {
+            char c = queue[(tail + i) % QUEUE_SIZE];
+            txBuf[i] = c;
+            if (c == '\n') {
+                newlinePos = i + 1;
             }
         }
 
-        if (!foundNewline) {
-            size_t totalBytes = (currentHead >= currentTail) ? (currentHead - currentTail) : (QUEUE_SIZE - currentTail + currentHead);
-            bool newlineExistsAhead = false;
-            
-            for (size_t i = 0; i < totalBytes; i++) {
-                if (queue[(currentTail + i) % QUEUE_SIZE] == '\n') {
-                    newlineExistsAhead = true;
-                    break;
-                }
+        // If WebSocket is active and can't accept writes yet, wait unless Serial needs to drain a full buffer
+        if (webActive && !wsConsole.availableForWriteAll()) {
+            if (!serialActive && avail < sizeof(txBuf)) {
+                LOGGER_UNLOCK();
+                return;
             }
-
-            if (newlineExistsAhead) {
-                sendLength = maxLinearBytes;
-            } else {
-                sendLength = 0; 
-            }
+            webActive = false; // Still flush to Serial if enabled, or drop WebSocket if buffer is full
         }
 
+        chunkLen = (newlinePos > 0) ? newlinePos : avail;
+        tail = (tail + chunkLen) % QUEUE_SIZE;
         LOGGER_UNLOCK();
 
-        if (sendLength > 0) {
-            const char* chunkPtr = const_cast<const char*>(&queue[currentTail]);
-            wsConsole.textAll(chunkPtr, sendLength);
-
-            LOGGER_LOCK();
-            if (tail == currentTail) {
-                tail = (currentTail + sendLength) % QUEUE_SIZE;
-            }
-            LOGGER_UNLOCK();
+        // Safe single-core (Core 1) I/O outside the spinlock
+        if (serialActive && chunkLen > 0) {
+            Serial.write((const uint8_t*)txBuf, chunkLen);
+        }
+        if (webActive && chunkLen > 0) {
+            wsConsole.textAll(txBuf, chunkLen);
         }
     }
 };
