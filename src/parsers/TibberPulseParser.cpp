@@ -3,6 +3,10 @@
 #include <base64.h> // Built into both ESP8266 and ESP32 Arduino cores
 
 #define HTTP_TIMEOUT_SEC 5
+#define TIBBER_PULSE_RETRY_INTERVAL 2000 // milliseconds
+#define ONTIBBER_BUFFER_SIZE 32
+
+static unsigned long last_failed_tibber_ms = 0;
 
 static uint8_t guess = 0;
 static uint8_t success_counter = 0;
@@ -21,7 +25,6 @@ void TibberPulse_URL_guesser(void) {
   }
 }
 
-#define ONTIBBER_BUFFER_SIZE 32
 
 // 1. Streams incoming binary SML bytes as TCP packets arrive
 void onTibberData(void* optParm, asyncHTTPrequest* req, size_t available) {
@@ -75,11 +78,11 @@ void onTibberReadyState(void* optParm, asyncHTTPrequest* req, int readyState) {
     if (code == 200) {
       DEBUG_SERIAL.print(F("\nSML, Number of bytes parsed: "));
       DEBUG_SERIAL.println(tibber_byte_counter);
-      tibber_byte_counter = 0;
     } else {
+      last_failed_tibber_ms = millis();
       DEBUG_SERIAL.printf_P(PSTR("HTTP request failed, error code: %d\n"), code);
     }
-
+    tibber_byte_counter = 0; // Reset byte counter for next request
    
   }
 }
@@ -99,7 +102,10 @@ bool parseTibberPulse() {
       TibberPulse_URL_guesser();
     }
     tibber_parsed_ok = false;    
-
+    if (millis() - last_failed_tibber_ms < TIBBER_PULSE_RETRY_INTERVAL) {
+      DEBUG_SERIAL.println(F("Waiting before retrying TibberPulse request..."));
+      return false; // Avoid hammering the server after a recent failure
+    }
     char url[128];
     snprintf_P(url, sizeof(url), PSTR("http://%s%s%u"), tibber_host, tibber_rpc[guess], tibber_nodeid);
     DEBUG_SERIAL.printf_P(PSTR("Querying TibberPulse raw SML URL:%s, user:%s\r\n"), url, tibber_user);
