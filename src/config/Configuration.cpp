@@ -479,7 +479,7 @@ void load_filtered_parameters(JsonVariantConst filter) {
 
 #if DEBUG
 WebDebugLogger DebugConsole;
-bool enableConsoleOutputSerial = true;
+volatile bool enableConsoleOutputSerial = true;
 volatile bool enableConsoleOutputWeb = true;
 
 #else
