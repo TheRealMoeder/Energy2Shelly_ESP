@@ -1,6 +1,7 @@
 Import("env")
 import glob
 import os
+import re
 
 libdeps_dir = env.subst("$PROJECT_LIBDEPS_DIR")
 matches = glob.glob(os.path.join(libdeps_dir, "**", "asyncHTTPrequest.cpp"), recursive=True)
@@ -12,32 +13,40 @@ for filepath in matches:
     updated = content
 
     # 1. Fix missing _release in parameterless send()
-    old_send = """bool\tasyncHTTPrequest::send(){
-    DEBUG_HTTP("send()\\r\\n");
-    _seize;
-    if( ! _buildRequest()) return false;"""
-
-    new_send = """bool\tasyncHTTPrequest::send(){
-    DEBUG_HTTP("send()\\r\\n");
-    _seize;
-    if( ! _buildRequest()) { _release; return false; }"""
-
-    # Fallback if spaces were used instead of a tab after bool
-    old_send_spaces = old_send.replace("bool\t", "bool    ")
-    new_send_spaces = new_send.replace("bool\t", "bool    ")
-
-    updated = updated.replace(old_send, new_send).replace(old_send_spaces, new_send_spaces)
+    updated = re.sub(
+        r'(bool\s+asyncHTTPrequest::send\(\)\s*\{\s*DEBUG_HTTP\([^)]+\);\s*_seize;\s*if\s*\(\s*!\s*_buildRequest\(\)\s*\))\s*return\s+false;',
+        r'\1 { _release; return false; }',
+        updated,
+        count=1
+    )
 
     # 2. Fix missing _release in abort()
-    old_abort = """    _seize;
-    if(! _client) return;"""
+    updated = re.sub(
+        r'(void\s+asyncHTTPrequest::abort\(\)\s*\{\s*DEBUG_HTTP\([^)]+\);\s*_seize;\s*if\s*\(\s*!\s*_client\s*\))\s*return;',
+        r'\1 { _release; return; }',
+        updated,
+        count=1
+    )
 
-    new_abort = """    _seize;
-    if(! _client) { _release; return; }"""
+    # 3. Fix missing _release in _onData() when _collectHeaders() returns false
+    updated = re.sub(
+        r'(if\s*\(\s*_readyState\s*==\s*readyStateOpened\s*\)\s*\{\s*if\s*\(\s*!\s*_collectHeaders\(\)\s*\))\s*return;',
+        r'\1 { _release; return; }',
+        updated,
+        count=1
+    )
 
-    updated = updated.replace(old_abort, new_abort)
+     # 4. Fix mismatched delete temp -> delete[] temp in _send()
+    updated = re.sub(
+        r'(uint8_t\*\s*temp\s*=\s*new\s+uint8_t\[100\];[\s\S]*?)delete\s+temp;',
+        r'\1delete[] temp;',
+        updated,
+        count=1
+    )
 
     if updated != content:
         with open(filepath, "w", encoding="utf-8") as f:
             f.write(updated)
-        print(f"[PATCH] Fixed missing _release in {filepath}")
+        print(f"[PATCH] Fixed 3 missing _release mutex leaks in {filepath}")
+    else:
+        print(f"[PATCH] Already patched or no changes needed for {filepath}")
