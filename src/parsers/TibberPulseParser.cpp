@@ -47,7 +47,7 @@ static void processTibberStream(asyncHTTPrequest* req) {
 
     for (size_t i = 0; i < len; i++) {
       uint8_t val = buf[i];
-      tibber_byte_counter++;
+      tibber_byte_counter=tibber_byte_counter+1;
 
       sml_states_t s = smlParseByte(val);
 
