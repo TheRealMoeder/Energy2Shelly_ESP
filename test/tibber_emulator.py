@@ -96,8 +96,8 @@ def generate_byte_stream(payload: bytes, delay: float):
             time.sleep(delay)
 
 
-#@app.route("/data.json")
-@app.route("/node_data.json")
+#@app.route("/node_data.json")
+@app.route("/data.json")
 def serve_tibber_sml():
     node_id = request.args.get("node_id", "1")
     elapsed = time.time() - start_time
@@ -105,22 +105,33 @@ def serve_tibber_sml():
     current_energy_wh = base_energy_wh + int((elapsed / 3600.0) * 1200)
 
     sml_payload = build_sml_frame(current_watts, current_energy_wh)
+    
+    unexpected_header = b"\x66\x38\x0d\x0a"
+    
+    unexpected_tail = b"\x0d\x0a\x30\x0d\x0a\x0d\x0a"
+    
+    sync_bytes = b"\x00\x00\x00\x00"
+    
+    pure_sml = sml_payload[4:] if sml_payload.startswith(b"\x00\x00\x00\x00") else sml_payload
+    
+    full_payload = sync_bytes + unexpected_header + pure_sml + unexpected_tail
+
     print(
-        f"[200 OK | {STREAM_MODE}] {request.path}?node_id={node_id} -> {len(sml_payload)}B | {current_watts}W | {current_energy_wh/1000:.3f}kWh"
+        f"[200 OK] {request.path}?node_id={node_id} -> {len(full_payload)}B (inkl. Fake-HTTP-Bytes) | {current_watts}W | {current_energy_wh/1000:.3f}kWh"
     )
 
+    headers = {"Content-Length": str(len(full_payload))}
+
     if STREAM_MODE == "byte":
-        # Explicitly set Content-Length to avoid Transfer-Encoding: chunked framing issues on ESP8266
-        headers = {"Content-Length": str(len(sml_payload))}
         return Response(
-            generate_byte_stream(sml_payload, BYTE_DELAY),
+            generate_byte_stream(full_payload, BYTE_DELAY),
             status=200,
             mimetype="application/octet-stream",
-            headers=headers,
+            headers=headers
         )
 
     return Response(
-        sml_payload, status=200, mimetype="application/octet-stream"
+        full_payload, status=200, mimetype="application/octet-stream", headers=headers
     )
 
 
