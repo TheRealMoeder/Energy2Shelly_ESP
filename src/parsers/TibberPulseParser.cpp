@@ -52,7 +52,7 @@ static void processTibberStream(asyncHTTPrequest* req) {
       sml_states_t s = smlParseByte(val);
 
       // byte to hex output for logging, if enabled
-      if (logHex && (hexIdx + 3 < sizeof(hexBuf))) {
+      if ( ( logHex || SML_UNEXPECTED==s) && (hexIdx + 3 < sizeof(hexBuf))) {
         hexBuf[hexIdx++] = (s == SML_UNEXPECTED) ? '%' : ' ';
         hexBuf[hexIdx++] = pgm_read_byte(&hexChars[(val >> 4) & 0x0F]);
         hexBuf[hexIdx++] = pgm_read_byte(&hexChars[val & 0x0F]);
@@ -67,7 +67,7 @@ static void processTibberStream(asyncHTTPrequest* req) {
 
     if (hexIdx > 0) {
       hexBuf[hexIdx] = '\0';
-      DEBUG_SERIAL.print(hexBuf);
+      DEBUG_SERIAL.println(hexBuf);
     }
   }
 }
