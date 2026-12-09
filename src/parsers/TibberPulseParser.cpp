@@ -70,39 +70,21 @@ void onTibberData(void* optParm, asyncHTTPrequest* req, size_t available) {
     }
 }
 
-// Call once in setup()
 void TibberPulseSetup() {
   request->setDebug(false);
-  // Set timeout to 10s (resets every time a TCP packet arrives from the Pulse)
-  request->setTimeout(10); 
+  request->setTimeout(10); // Automatically closes stream if no TCP data arrives for 10s
   request->onData(onTibberData);
 }
 
 bool parseTibberPulse() {
   int state = request->readyState();
 
-  // 1. If stream was marked running, check our 12s SML frame watchdog
-  if (tibber_stream_running) {
-    if (millis() - last_valid_frame_ms <= TIBBER_STREAM_STALL_TIMEOUT_MS) {
-      return true;
-    }
-
-    DEBUG_SERIAL.printf_P(PSTR("Tibber stream stalled (state %d, HTTP %d), resetting...\n"), state, request->responseHTTPcode());
-    tibber_stream_running = false;
-
-    // Only call abort() if the request is actually still active (states 1..3)
-    if (state != 0 && state != 4) {
-      request->abort();
-      return false; // Let AsyncTCP finish closing before calling open() next time
-    }
-  }
-
-  // 2. Do not call open() while a previous socket is still closing
+  // Stream is actively connecting, sending, or streaming (states 1, 2, 3)
   if (state != 0 && state != 4) {
-    return false;
+    return true;
   }
 
-  // 3. Open persistent stream on the single static request instance
+  // Stream is closed (state 0 or 4) -> Reopen
   TibberPulse_URL_guesser();
 
   char url[128];
@@ -117,8 +99,6 @@ bool parseTibberPulse() {
     String authHeader = "Basic " + encoded;
 
     request->setReqHeader(F("Authorization"), authHeader.c_str());
-    last_valid_frame_ms = millis();
-    tibber_stream_running = true;
     request->send();
     return true;
   }
