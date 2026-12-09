@@ -1,14 +1,19 @@
 import argparse
+import asyncio
 import math
+import socket
 import struct
 import time
-from flask import Flask, Response, request
-
-app = Flask(__name__)
+from urllib.parse import parse_qs, urlparse
 
 # Global CLI configuration
 STREAM_MODE = "bulk"
 BYTE_DELAY = 0.005
+HEADER_DELAY = 0.200
+FRAME_INTERVAL = 1.0
+
+start_time = time.time()
+base_energy_wh = 1250000
 
 
 def crc16_x25(data: bytes) -> int:
@@ -80,59 +85,103 @@ def build_sml_frame(power_watts: int, total_import_wh: int) -> bytes:
 
     # Outer SML transport frame CRC uses little-endian (<H)
     frame_crc = crc16_x25(frame_no_crc)
-    # Add 4 leading 0x00 sync bytes to help the state machine reset cleanly between HTTP polls
+    # Add 4 leading 0x00 sync bytes
     return b"\x00\x00\x00\x00" + frame_no_crc + struct.pack("<H", frame_crc)
 
 
-start_time = time.time()
-base_energy_wh = 1250000
-
-
-def generate_byte_stream(payload: bytes, delay: float):
-    """Generator that yields the payload one byte at a time."""
-    for i in range(len(payload)):
-        yield payload[i : i + 1]
-        if delay > 0:
-            time.sleep(delay)
-
-
-#@app.route("/node_data.json")
-@app.route("/data.json")
-def serve_tibber_sml():
-    node_id = request.args.get("node_id", "1")
+def generate_next_payload() -> tuple[bytes, int, int]:
     elapsed = time.time() - start_time
     current_watts = int(1200 + 1000 * math.sin(elapsed / 10.0))
     current_energy_wh = base_energy_wh + int((elapsed / 3600.0) * 1200)
 
     sml_payload = build_sml_frame(current_watts, current_energy_wh)
-    
-    unexpected_header = b"\x66\x38\x0d\x0a"
-    
-    unexpected_tail = b"\x0d\x0a\x30\x0d\x0a\x0d\x0a"
-    
+
+    unexpected_header = b""
+    unexpected_tail = b""
     sync_bytes = b"\x00\x00\x00\x00"
-    
+
     pure_sml = sml_payload[4:] if sml_payload.startswith(b"\x00\x00\x00\x00") else sml_payload
-    
     full_payload = sync_bytes + unexpected_header + pure_sml + unexpected_tail
 
-    print(
-        f"[200 OK] {request.path}?node_id={node_id} -> {len(full_payload)}B (inkl. Fake-HTTP-Bytes) | {current_watts}W | {current_energy_wh/1000:.3f}kWh"
-    )
+    return full_payload, current_watts, current_energy_wh
 
-    headers = {"Content-Length": str(len(full_payload))}
 
-    if STREAM_MODE == "byte":
-        return Response(
-            generate_byte_stream(full_payload, BYTE_DELAY),
-            status=200,
-            mimetype="application/octet-stream",
-            headers=headers
+async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+    addr = writer.get_extra_info("peername")
+
+    sock = writer.get_extra_info("socket")
+    if sock is not None:
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+
+    try:
+        request_data = await reader.readuntil(b"\r\n\r\n")
+        request_line = request_data.decode(errors="ignore").splitlines()[0]
+        parts = request_line.split(" ")
+        raw_url = parts[1] if len(parts) > 1 else "/"
+
+        parsed_url = urlparse(raw_url)
+        path = parsed_url.path
+        query_params = parse_qs(parsed_url.query)
+        node_id = query_params.get("node_id", ["1"])[0]
+
+        #if path not in ("/data.json", "/node_data.json"):
+        if path not in ("/node_data.json"):
+            writer.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+            await writer.drain()
+            return
+
+        response_headers = (
+            "HTTP/1.1 200 OK\r\n"
+            "Content-Type: application/octet-stream\r\n"
+            "Connection: keep-alive\r\n"
+            "Cache-Control: no-cache\r\n"
+            "\r\n"
         )
+        writer.write(response_headers.encode("ascii"))
+        await writer.drain()
 
-    return Response(
-        full_payload, status=200, mimetype="application/octet-stream", headers=headers
+        await asyncio.sleep(HEADER_DELAY)
+
+        frame_count = 0
+        while True:
+            frame_count += 1
+            full_payload, current_watts, current_energy_wh = generate_next_payload()
+
+            print(
+                f"[200 OK | Frame #{frame_count}] {path}?node_id={node_id} -> "
+                f"{len(full_payload)}B | {current_watts}W | {current_energy_wh/1000:.3f}kWh"
+            )
+
+            if STREAM_MODE == "byte":
+                for i in range(len(full_payload)):
+                    writer.write(full_payload[i : i + 1])
+                    await writer.drain()
+                    if BYTE_DELAY > 0:
+                        await asyncio.sleep(BYTE_DELAY)
+            else:
+                writer.write(full_payload)
+                await writer.drain()
+
+            await asyncio.sleep(FRAME_INTERVAL)
+
+    except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError):
+        print(f"[DISCONNECT] Client {addr} hat die Verbindung getrennt.")
+    finally:
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except Exception:
+            pass
+
+
+async def main(port: int):
+    server = await asyncio.start_server(handle_client, "0.0.0.0", port)
+    print(
+        f"Starting Tibber Emulator in '{STREAM_MODE}' mode "
+        f"(byte-delay: {BYTE_DELAY}s, header-delay: {HEADER_DELAY}s) on port {port}..."
     )
+    async with server:
+        await server.serve_forever()
 
 
 if __name__ == "__main__":
@@ -157,9 +206,7 @@ if __name__ == "__main__":
     STREAM_MODE = args.mode
     BYTE_DELAY = args.delay
 
-    print(
-        f"Starting Tibber Emulator in '{STREAM_MODE}' mode (delay: {BYTE_DELAY}s) on port {args.port}..."
-    )
-    # threaded=True prevents slow byte streams from blocking concurrent requests
-    app.run(host="0.0.0.0", port=args.port, debug=False, threaded=True)
-
+    try:
+        asyncio.run(main(args.port))
+    except KeyboardInterrupt:
+        print("\nServer stopped.")
