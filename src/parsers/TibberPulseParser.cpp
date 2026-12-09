@@ -78,34 +78,31 @@ void TibberPulseSetup() {
   request->onData(onTibberData);
 }
 
-void resetTibberRequest() {
-  if (request != nullptr) {
-    request->onData(nullptr);
-    request->abort();
-    delete request;
-    request = nullptr;
-  }
-  request = new asyncHTTPrequest();
-  TibberPulseSetup();
-}
-
-
-
-// Call periodically in loop() (Core 1)
 bool parseTibberPulse() {
-  // 1. Stream was started: monitor via watchdog only
+  int state = request->readyState();
+
+  // 1. If stream was marked running, check our 12s SML frame watchdog
   if (tibber_stream_running) {
-    if (millis() - last_valid_frame_ms > TIBBER_STREAM_STALL_TIMEOUT_MS) {
-      DEBUG_SERIAL.printf_P(PSTR("Tibber stream stalled/failed (HTTP %d), resetting stream...\n"), request->responseHTTPcode());
-      tibber_stream_running = false;
-      resetTibberRequest();
-      return false;
+    if (millis() - last_valid_frame_ms <= TIBBER_STREAM_STALL_TIMEOUT_MS) {
+      return true;
     }
-    return true; // Stream healthy
+
+    DEBUG_SERIAL.printf_P(PSTR("Tibber stream stalled (state %d, HTTP %d), resetting...\n"), state, request->responseHTTPcode());
+    tibber_stream_running = false;
+
+    // Only call abort() if the request is actually still active (states 1..3)
+    if (state != 0 && state != 4) {
+      request->abort();
+      return false; // Let AsyncTCP finish closing before calling open() next time
+    }
   }
 
+  // 2. Do not call open() while a previous socket is still closing
+  if (state != 0 && state != 4) {
+    return false;
+  }
 
-  // 3. Open new persistent stream
+  // 3. Open persistent stream on the single static request instance
   TibberPulse_URL_guesser();
 
   char url[128];
@@ -120,7 +117,7 @@ bool parseTibberPulse() {
     String authHeader = "Basic " + encoded;
 
     request->setReqHeader(F("Authorization"), authHeader.c_str());
-    last_valid_frame_ms = millis(); // Start 10s grace period for initial connect + first frame
+    last_valid_frame_ms = millis();
     tibber_stream_running = true;
     request->send();
     return true;
