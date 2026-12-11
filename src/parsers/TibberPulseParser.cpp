@@ -27,9 +27,13 @@ void TibberPulse_URL_guesser(void) {
 
 // 1. Continuously parses incoming SML frames on Core 0 without closing the stream
 void onTibberData(void* optParm, asyncHTTPrequest* req, size_t available) {
-    if (req->responseHTTPcode() != 200) return;
+  uint8_t buf[ONTIBBER_BUFFER_SIZE];  
+    if (req->responseHTTPcode() != 200) { // don't parse if the HTTP response code is not 200 OK      
+        while (req->responseRead(buf, sizeof(buf)) > 0) {} // discard any remaining data in the buffer
+        return;
+    }
 
-    uint8_t buf[ONTIBBER_BUFFER_SIZE];
+    
     char hexBuf[ONTIBBER_BUFFER_SIZE * 3 + 1]; 
     static const char hexChars[] PROGMEM = "0123456789abcdef";
 
