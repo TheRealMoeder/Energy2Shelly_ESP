@@ -80,7 +80,7 @@ bool parseTibberPulse() {
   int state = request->readyState();
 
   // Stream is actively connecting, sending, or streaming (states 1, 2, 3)
-  if (state != 0 && state != 4) {
+  if (state != asyncHTTPrequest::readyStates::readyStateUnsent && state != asyncHTTPrequest::readyStates::readyStateDone) {
     return true;
   }
 
