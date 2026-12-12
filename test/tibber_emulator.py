@@ -12,6 +12,7 @@ STREAM_MODE = "bulk"
 BYTE_DELAY = 0.005
 HEADER_DELAY = 0.200
 FRAME_INTERVAL = 1.0
+EXPECTED_TOKEN = None
 
 start_time = time.time()
 base_energy_wh = 1250000
@@ -237,6 +238,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     STREAM_MODE = args.mode
     BYTE_DELAY = args.delay
+    EXPECTED_TOKEN = args.token
 
     try:
         asyncio.run(main(args.port))
