@@ -60,7 +60,7 @@ void parseTibberPulse()
   if (strlen(tibber_user) == 0 || strcasecmp(tibber_user, "token") == 0)
   {
     char authHeader[160];
-    snprintf(authHeader, sizeof(authHeader), "Bearer %s", tibber_password);
+    snprintf_P(authHeader, sizeof(authHeader), PSTR("Bearer %s"), tibber_password);
     http->addHeader("Authorization", authHeader);
   }
   else
