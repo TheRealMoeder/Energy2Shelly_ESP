@@ -55,7 +55,18 @@ void parseTibberPulse()
   http->useHTTP10(false); // HTTP/1.1 for persistent streaming
   http->setReuse(true);   // Keep TCP connection open
   http->begin(wifi_client, url);
-  http->setAuthorization(tibber_user, tibber_password);
+
+ // Use Bearer token if tibber_user is empty or "token", otherwise fall back to Basic Auth
+  if (strlen(tibber_user) == 0 || strcasecmp(tibber_user, "token") == 0)
+  {
+    char authHeader[160];
+    snprintf(authHeader, sizeof(authHeader), "Bearer %s", tibber_password);
+    http->addHeader("Authorization", authHeader);
+  }
+  else
+  {
+   http->setAuthorization(tibber_user, tibber_password);
+  }
   http->setTimeout(HTTP_TIMEOUT);
 
   int httpResponseCode = http->GET();

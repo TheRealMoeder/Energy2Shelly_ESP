@@ -446,12 +446,12 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                 tibber_user: {
                     label: "Tibber User",
                     max_length : 11,
-                    description: "Defaults to admin."
+                    description: "Bridge username (usually 'admin') — leave empty when using an API-Token."
                 },
                 tibber_password: {
                     label: "Tibber Password",
-                    max_length : 10,
-                    description: "As Printed on bridge device: xxxx-xxxx."
+                    max_length : 152,
+                    description: "Bridge admin password or local API-Token (Scope: full or auth + stream)."
                 },
                 tibber_nodeid: {
                     label: "Tibber Node ID",
