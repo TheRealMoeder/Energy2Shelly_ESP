@@ -63,6 +63,7 @@ static AsyncWebServerResponse *beginGzipHtmlResponse(AsyncWebServerRequest *requ
   });
 
   response->addHeader("Content-Encoding", "gzip");
+  response->addHeader("Connection", "close"); // free up resources on the server side after sending the response
   return response;
 }
 
@@ -225,6 +226,7 @@ void setup(void)
     });
 
     response->addHeader("Content-Encoding", "gzip");
+    response->addHeader("Connection", "close"); // free up resources on the server side after sending the response
     request->send(response); 
   });
   server.on("/favicon.ico", AsyncWebRequestMethod::HTTP_GET, [](AsyncWebServerRequest *request)
@@ -258,6 +260,7 @@ void setup(void)
         
         return toCopy; 
     });
+    response->addHeader("Connection", "close");
     request->send(response); 
   });
 
