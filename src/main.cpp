@@ -675,6 +675,7 @@ void loop()
   if (currentMillis - wsCleanupTimer >= 1000)
   {
     webSocket.cleanupClients();
+    wsConsole.cleanupClients();
     wsCleanupTimer = currentMillis;
   }
 
