@@ -22,70 +22,104 @@ void TibberPulse_URL_guesser(void)
   }
 }
 
-bool parseTibberPulse()
+// State variables to maintain the persistent stream across polling loops
+static bool stream_active = false;
+static unsigned long last_byte_time = 0;
+
+void parseTibberPulse()
 {
-  bool ret = false;
-  DEBUG_SERIAL.print(F("Querying TibberPulse raw SML: "));
+  // Check if the active stream has stalled/timed out
+  if (stream_active && (millis() - last_byte_time > INACTIVITY_READ_TIMEOUT))
+  {
+    DEBUG_SERIAL.println(F("Error: Stream inactivity timeout. Resetting connection."));
+    http->end();
+    stream_active = false;
+    TibberPulse_URL_guesser();
+  }
+
+  // If already connected and healthy, do nothing
+  if (stream_active && http->connected())
+  {
+    return ;
+  }
+
+  // Clean up any stale state before reconnecting
+  http->end();
+  stream_active = false;
+
+  DEBUG_SERIAL.print(F("Connecting to TibberPulse raw SML stream: "));
   char url[128];
   snprintf_P(url, sizeof(url), PSTR("http://%s%s%u"), tibber_host, tibber_rpc[guess], tibber_nodeid);
   DEBUG_SERIAL.printf("URL:%s, user:%s\r\n", url, tibber_user);
+
+  http->useHTTP10(false); // HTTP/1.1 for persistent streaming
+  http->setReuse(true);   // Keep TCP connection open
   http->begin(wifi_client, url);
   http->setAuthorization(tibber_user, tibber_password);
   http->setTimeout(HTTP_TIMEOUT);
+
   int httpResponseCode = http->GET();
-  if (httpResponseCode > 0)
+  if (httpResponseCode == HTTP_CODE_OK) // 200
   {
-
-    WiFiClient *w = http->getStreamPtr();    
-    sml_states_t s;
-    unsigned int counter=0;
-    unsigned long timeout = millis();
-    // keep polling until exit condition met
-    while (http->connected() && (w->available() || w->peek() != -1))
-    {
-      if (w->available())
-      {
-        counter++;
-        unsigned char val = w->read();
-        if (success_counter<10) DEBUG_SERIAL.printf("%02x ",val);  // if SML has been successfully parsed do not print bytes.
-        s = smlParseByte(val);
-        if (s == SML_UNEXPECTED)
-        {
-          DEBUG_SERIAL.printf(">>> Unexpected byte >%02X<! <<<\n", val);
-        }
-        else if (s == SML_FINAL)
-        {
-          success_counter = 10;
-          ret = true;
-        }
-        timeout = millis(); // reset timeout, if data is comming in.
-      }
-      else {
-         delay(1);
-      }
-
-      // Abort in case of inactivity
-      if (millis() - timeout > INACTIVITY_READ_TIMEOUT)
-      {
-        DEBUG_SERIAL.println(F("Error: Timeout during reading stream."));
-        break;
-      }
-
-     
-    }
-    DEBUG_SERIAL.print(F("\nSML, Number of bytes parsed: "));
-    DEBUG_SERIAL.println(counter);
+    stream_active = true;
+    last_byte_time = millis();
+    DEBUG_SERIAL.println(F("Stream connected."));
+    return ;
   }
   else
   {
-   
-    DEBUG_SERIAL.print(F("HTTP request failed, error code:"));
-    DEBUG_SERIAL.println(httpResponseCode);
-
-    ret = false;
+    DEBUG_SERIAL.printf("HTTP request failed, error code: %d\r\n", httpResponseCode);
+    http->end();
+    TibberPulse_URL_guesser();
+    return ;
   }
-  if (ret==false)  TibberPulse_URL_guesser();
-  // Free resources
-  http->end();
+}
+
+bool pollTibberPulse()
+{
+  // Bail out immediately if the stream isn't open
+  if (!stream_active || !http->connected())
+  {
+    stream_active = false;
+    return false;
+  }
+
+  WiFiClient *w = http->getStreamPtr();
+  if (!w || !w->available())
+  {
+    return false;
+  }
+
+  bool ret = false;
+  unsigned int counter = 0;
+
+  while (w->available())
+  {
+    counter++;
+    unsigned char val = w->read();
+    last_byte_time = millis(); // Keep alive timestamp updated
+
+    if (success_counter < 10)
+    {
+      DEBUG_SERIAL.printf("%02x ", val);
+    }
+
+    sml_states_t s = smlParseByte(val);
+    if (s == SML_UNEXPECTED)
+    {
+      DEBUG_SERIAL.printf("\n>>> Unexpected byte >%02X<! <<<\n", val);
+    }
+    else if (s == SML_FINAL)
+    {
+      success_counter = 10;
+      ret = true;
+    }
+  }
+
+  if (counter > 0 && success_counter < 10)
+  {
+    DEBUG_SERIAL.printf("\nSML, Bytes parsed: %u\n", counter);
+  }
+
   return ret;
 }
