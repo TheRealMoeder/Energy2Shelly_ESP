@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import base64
 import math
 import socket
 import struct
@@ -115,9 +116,33 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
 
     try:
         request_data = await reader.readuntil(b"\r\n\r\n")
-        request_line = request_data.decode(errors="ignore").splitlines()[0]
+        header_lines = request_data.decode(errors="ignore").splitlines()
+        request_line = header_lines[0]
         parts = request_line.split(" ")
         raw_url = parts[1] if len(parts) > 1 else "/"
+
+        # Parse HTTP headers (case-insensitive)
+        headers = {}
+        for line in header_lines[1:]:
+            if ":" in line:
+                k, v = line.split(":", 1)
+                headers[k.strip().lower()] = v.strip()
+
+        auth_header = headers.get("authorization", "")
+        print(f"[REQUEST] {addr} -> {request_line} | Auth: {auth_header or '<none>'}")
+
+        # Verify Bearer token if EXPECTED_TOKEN is configured
+        if EXPECTED_TOKEN:
+            expected_header = f"Bearer {EXPECTED_TOKEN}"
+            if auth_header != expected_header:
+                print(f"[401 UNAUTHORIZED] Expected '{expected_header}', got '{auth_header}'")
+                writer.write(
+                    b"HTTP/1.1 401 Unauthorized\r\n"
+                    b"Content-Length: 0\r\n"
+                    b"Connection: close\r\n\r\n"
+                )
+                await writer.drain()
+                return
 
         parsed_url = urlparse(raw_url)
         path = parsed_url.path
@@ -125,7 +150,7 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
         node_id = query_params.get("node_id", ["1"])[0]
 
         #if path not in ("/data.json", "/node_data.json"):
-        if path not in ("/node_data.json"):
+        if path not in ("/node_data.json",):
             writer.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
             await writer.drain()
             return
@@ -200,6 +225,13 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--port", type=int, default=80, help="HTTP port (default: 80)"
+    )
+
+    parser.add_argument(
+        "--token",
+        type=str,
+        default=None,
+        help="Optional Bearer token for Authorization header (default: None)",
     )
 
     args = parser.parse_args()
