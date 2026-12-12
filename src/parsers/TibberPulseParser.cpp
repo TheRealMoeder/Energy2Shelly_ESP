@@ -107,7 +107,7 @@ bool pollTibberPulse()
     sml_states_t s = smlParseByte(val);
     if (s == SML_UNEXPECTED)
     {
-      DEBUG_SERIAL.printf("\n>>> Unexpected byte >%02X<! <<<\n", val);
+      DEBUG_SERIAL.printf("%%%02X,", val);
     }
     else if (s == SML_FINAL)
     {
