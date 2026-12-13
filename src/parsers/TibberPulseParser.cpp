@@ -103,10 +103,12 @@ bool pollTibberPulse()
 
   bool ret = false;
   unsigned int counter = 0;
+  static unsigned int last_success_counter = 0;
 
   while (w->available())
   {
     counter++;
+    last_success_counter++;
     unsigned char val = w->read();
     last_byte_time = millis(); // Keep alive timestamp updated
 
@@ -124,12 +126,9 @@ bool pollTibberPulse()
     {
       success_counter = 10;
       ret = true;
+      DEBUG_SERIAL.printf("\nSML, Bytes parsed: %u\n", last_success_counter);
+      last_success_counter = 0;
     }
-  }
-
-  if (counter > 0 && success_counter < 10)
-  {
-    DEBUG_SERIAL.printf("\nSML, Bytes parsed: %u\n", counter);
   }
 
   return ret;
