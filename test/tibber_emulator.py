@@ -134,14 +134,12 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
 
         # Verify Bearer token if EXPECTED_TOKEN is configured
         if EXPECTED_TOKEN:
-            expected_header = f"Bearer {EXPECTED_TOKEN}"
-            if auth_header != expected_header:
-                print(f"[401 UNAUTHORIZED] Expected '{expected_header}', got '{auth_header}'")
-                writer.write(
-                    b"HTTP/1.1 401 Unauthorized\r\n"
-                    b"Content-Length: 0\r\n"
-                    b"Connection: close\r\n\r\n"
-                )
+            expected_bearer = f"Bearer {EXPECTED_TOKEN}"
+            basic_b64 = base64.b64encode(f":{EXPECTED_TOKEN}".encode()).decode()
+            expected_basic = f"Basic {basic_b64}"            
+            if auth_header not in (expected_bearer, expected_basic):
+                print(f"[401 UNAUTHORIZED] Got '{auth_header}'")
+                writer.write(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
                 await writer.drain()
                 return
 
