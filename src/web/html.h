@@ -446,12 +446,12 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                 tibber_user: {
                     label: "Tibber User",
                     max_length : 11,
-                    description: "Defaults to admin."
+                    description: "Bridge username (usually 'admin') — leave empty when using an API-Token."
                 },
                 tibber_password: {
                     label: "Tibber Password",
-                    max_length : 10,
-                    description: "As Printed on bridge device: xxxx-xxxx."
+                    max_length : 152,
+                    description: "Bridge admin password or local API-Token (Scope: full or auth + stream)."
                 },
                 tibber_nodeid: {
                     label: "Tibber Node ID",
@@ -539,7 +539,7 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                 _show_if: ["HTTP", "MQTT"],
                 power_path: {
                     label: "Power Path",
-                    description: "The path to retrieve power data from the JSON server.",
+                    description: "The path to retrieve power data from the JSON server. (Write 'TRIPHASE' for three-phase data and use L1/L2/L3 paths below.)",
                     max_length : 60
                 },
                 pwr_export_path: {

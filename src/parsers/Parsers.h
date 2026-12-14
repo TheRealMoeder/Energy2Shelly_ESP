@@ -10,6 +10,7 @@ void parseSHRDZM();
 void parseSMA();
 void parseSUNSPEC();
 void parseTibberPulse();
+bool pollTibberPulse();
 void parseRCT();
 void setupSMLSerial();
 void parseSMLSerial();
