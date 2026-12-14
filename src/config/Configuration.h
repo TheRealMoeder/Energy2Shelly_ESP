@@ -226,7 +226,9 @@ extern JsonDocument update_config_doc;
     X(RCT, 5) \
     X(SHRDZM, 6) \
     X(TIBBERPULSE, 7) \
-    X_LAST(SMLSERIAL, 8)
+    X(SMLSERIAL, 8) \
+    X_LAST(MARSTEKCT00X, 9) 
+    
 
 
 enum class input_type_enum : uint32_t 
@@ -300,6 +302,10 @@ extern const char* tibber_rpc[];
 #define sml_rx_pin config_doc["smlserial"]["rx_pin"].as<int>()
 #define sml_baud config_doc["smlserial"]["baud"].as<uint32_t>()
 #define sml_invert config_doc["smlserial"]["invert"].as<const char*>()
+
+#define marstek_server config_doc["marstek"]["server_ip"].as<const char*>()
+#define marstek_server_mac config_doc["marstek"]["server_mac"].as<const char*>()
+#define query_period_marstek_u32 (config_doc["marstek"]["query_period"].as<uint32_t>())
 
 // default RX pin for the SML reading head, depending on the chip
 #ifndef SML_DEFAULT_RX_PIN

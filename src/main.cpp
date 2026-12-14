@@ -541,6 +541,11 @@ void setup(void)
       http->useHTTP10(true);
       break;
 
+      case input_type_enum::MARSTEKCT00X:
+          Udp = new WiFiUDP();
+          Udp->begin(22222);
+          break;
+
       case input_type_enum::NONE:
       default:
       DEBUG_SERIAL.println(F("No source"));
@@ -620,6 +625,13 @@ void worker_loop(int currentMillis)
       if (currentMillis - startMillis >= query_period_rct_u32)
       {
         parseRCT();
+        startMillis = currentMillis;
+      }
+      break;
+    case input_type_enum::MARSTEKCT00X:
+      if (currentMillis - startMillis >= query_period_marstek_u32)
+      {
+        parseMarstekCT00X();
         startMillis = currentMillis;
       }
       break;

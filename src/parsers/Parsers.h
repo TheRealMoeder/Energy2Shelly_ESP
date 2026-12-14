@@ -2,6 +2,7 @@
 #define PARSERS_H
 
 #include <Arduino.h>
+#include "SunspecParser.h"
 
 void queryHTTP();
 void mqtt_callback(char *topic, byte *payload, unsigned int length);
@@ -14,5 +15,7 @@ bool pollTibberPulse();
 void parseRCT();
 void setupSMLSerial();
 void parseSMLSerial();
+void initMarstekCT002QueryPacket();
+void parseMarstekCT00X();
 
 #endif // PARSERS_H
