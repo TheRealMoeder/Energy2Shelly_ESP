@@ -486,6 +486,7 @@ void setup(void)
   wsConsole.onEvent(onWsEvent);
   server.addHandler(&webSocket);
   server.addHandler(&wsConsole);
+  DefaultHeaders::Instance().addHeader("Access-Control-Allow-Origin", "*");
   server.begin();
 
   // Set up RPC over UDP for Marstek users
