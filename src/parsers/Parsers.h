@@ -16,6 +16,7 @@ void parseRCT();
 void setupSMLSerial();
 void parseSMLSerial();
 void initMarstekCT002QueryPacket();
+void pollMarstek();
 void parseMarstekCT00X();
 
 #endif // PARSERS_H

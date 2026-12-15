@@ -543,7 +543,7 @@ void setup(void)
 
       case input_type_enum::MARSTEKCT00X:
           Udp = new WiFiUDP();
-          Udp->begin(22222);
+          Udp->begin(MARSTEK_RECIEVER_PORT);
           break;
 
       case input_type_enum::NONE:
@@ -629,6 +629,7 @@ void worker_loop(int currentMillis)
       }
       break;
     case input_type_enum::MARSTEKCT00X:
+      pollMarstek();
       if (currentMillis - startMillis >= query_period_marstek_u32)
       {
         parseMarstekCT00X();

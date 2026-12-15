@@ -8,6 +8,10 @@ const uint8_t SOH = 0x01;
 const uint8_t STX = 0x02;
 const uint8_t ETX = 0x03;
 
+static bool ctRequestPending = false;
+static unsigned long ctQuerySentTime = 0;
+#define CT_TIMEOUT_MS  5000
+
 
 char* ctQueryPacket = nullptr;
 size_t ctQueryPacketLen = 0;
@@ -129,14 +133,32 @@ void parseCtResponse(uint8_t* buffer, int len) {
 }
 
 void parseMarstekCT00X() {
+  if (ctRequestPending) {
+    if (millis() - ctQuerySentTime < CT_TIMEOUT_MS) {
+      return; 
+    }
+    DEBUG_SERIAL.println("Marstek CT Timeout - new request will be sent");
+  }
+
   sendCtQuery();
- 
+  ctQuerySentTime = millis();
+  ctRequestPending = true;
+}
+
+void pollMarstek() {
+  if (!ctRequestPending) {
+    return;
+  }
+
   int packetSize = Udp->parsePacket();
   if (packetSize > 0) {
     uint8_t incomingPacket[512];
     int len = Udp->read(incomingPacket, sizeof(incomingPacket) - 1);
     if (len > 0) {
+      incomingPacket[len] = '\0';
       parseCtResponse(incomingPacket, len);
     }
+    
+    ctRequestPending = false;
   }
 }
