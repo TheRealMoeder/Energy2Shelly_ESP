@@ -123,68 +123,58 @@ public:
         return 1;
     }
 
-    // Asynchronously processes and flushes data to WebSockets via the main loop
+    // Asynchronously processes and flushes queued log data to WebSocket clients
     void handleQueue() {
+    // Discard buffered logs if no browser client is connected to save CPU cycles
         if (wsConsole.count() == 0) {
-            if (head != tail) clearQueue();
-            return;
+           if (head != tail) clearQueue();
+           return;
         }
 
-        if (head == tail) return;
-        if (!wsConsole.availableForWriteAll()) return; 
+        // Drain all complete lines as long as unread bytes exist and WebSocket buffers are free
+        while (head != tail && wsConsole.availableForWriteAll()) {
+            // Snapshot volatile indices and calculate contiguous readable bytes before wrap-around
+            size_t r = tail;
+            size_t w = head;
+            size_t lin = (w >= r) ? (w - r) : (QUEUE_SIZE - r);
+            size_t n = 0;
+            bool nl = false;
 
-        size_t currentTail = tail;
-        size_t currentHead = head;
-
-        // 1. Calculate how many bytes are available sequentially until the array boundary
-        size_t maxLinearBytes = (currentHead >= currentTail) ? (currentHead - currentTail) : (QUEUE_SIZE - currentTail);
-        
-        size_t sendLength = 0;
-        bool foundNewline = false;
-
-        // 2. Scan the linear chunk for a newline character
-        for (size_t i = 0; i < maxLinearBytes; i++) {
-            sendLength++;
-            if (queue[currentTail + i] == '\n') { 
-                foundNewline = true;
-                break; 
-            }
-        }
-
-        // 3. FIXED STRATEGY:
-        // If NO newline is found up to the array boundary, we must check if a newline 
-        // exists further ahead (wrapped around index 0).
-        if (!foundNewline) {
-            // Calculate total unread bytes in the entire buffer (including wrap-around)
-            size_t totalBytes = (currentHead >= currentTail) ? (currentHead - currentTail) : (QUEUE_SIZE - currentTail + currentHead);
-            
-            bool newlineExistsAhead = false;
-            for (size_t i = 0; i < totalBytes; i++) {
-                if (queue[(currentTail + i) % QUEUE_SIZE] == '\n') {
-                    newlineExistsAhead = true;
+            // Scan the contiguous linear segment for a newline terminator
+            for (size_t i = 0; i < lin; i++) {
+                n++;
+                if (queue[r + i] == '\n') {
+                    nl = true;
                     break;
                 }
             }
 
-            // If a newline exists somewhere ahead, we are allowed to send the current 
-            // linear chunk up to the array boundary right now! The browser will receive 
-            // the first half, and the loop will stream the remaining half from index 0 
-            // on the very next iteration—keeping the output clean and perfectly intact.
-            if (newlineExistsAhead) {
-                sendLength = maxLinearBytes;
-            } else {
-                // If there is no newline anywhere in the entire buffer, the line is still 
-                // actively being written by the system. We must wait.
-                return; 
-            }
-        }
+            // If no newline was found in the linear segment, check the wrapped portion at index 0
+            if (!nl) {
+                // Calculate total unread bytes in the ring buffer (including wrapped data)
+                size_t tot = (w >= r) ? (w - r) : (QUEUE_SIZE - r + w);
 
-        // 4. Safely dispatch the verified chunk directly from memory
-        if (sendLength > 0) {
-            wsConsole.textAll(&(queue[currentTail]), sendLength);
-            tail = (currentTail + sendLength) % QUEUE_SIZE; // Naturally wraps to 0 if sendLength == maxLinearBytes
+                // Continue scanning for a newline past the wrap-around boundary
+                for (size_t i = lin; i < tot; i++) {
+                    if (queue[(r + i) % QUEUE_SIZE] == '\n') {
+                        nl = true;
+                        break;
+                    }
+                }
+
+                // Wait if the line is still incomplete, unless buffer usage reaches >= 80% (prevents deadlocks on oversized lines)
+                if (!nl && tot < (QUEUE_SIZE * 8) / 10) break;
+
+                // Flush the entire linear chunk up to the array boundary; the remainder follows on the next iteration
+                n = lin;
+            }
+
+            // Dispatch the verified chunk directly from memory and advance the read pointer
+            wsConsole.textAll(&queue[r], n);
+            tail = (r + n) % QUEUE_SIZE;
         }
     }
+
 };
 #if DEBUG
     #define DEBUG_SERIAL DebugConsole
