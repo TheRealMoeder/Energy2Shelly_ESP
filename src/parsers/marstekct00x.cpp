@@ -16,7 +16,7 @@ static unsigned long ctQuerySentTime = 0;
 char* ctQueryPacket = nullptr;
 size_t ctQueryPacketLen = 0;
 
-void initMarstekCT002QueryPacket() {
+void initMarstekCT00XQueryPacket() {
  
 
   char body[96];

@@ -15,7 +15,7 @@ bool pollTibberPulse();
 void parseRCT();
 void setupSMLSerial();
 void parseSMLSerial();
-void initMarstekCT002QueryPacket();
+void initMarstekCT00XQueryPacket();
 void pollMarstek();
 void parseMarstekCT00X();
 

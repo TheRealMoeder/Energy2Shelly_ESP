@@ -293,8 +293,8 @@ void interprete_parameters()
   case input_type_enum::MARSTEKCT00X:
         filter["marstek"]=true;
         load_filtered_parameters(filter);
-        initMarstekCT002QueryPacket();
-        DEBUG_SERIAL.println(F("Enabling MARSTEKCT002 data input"));
+        initMarstekCT00XQueryPacket();
+        DEBUG_SERIAL.println(F("Enabling MARSTEKCT00X data input"));
         break;
    case input_type_enum::NONE:
    default:
