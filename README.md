@@ -49,7 +49,7 @@ You can find the IP number in your router homepage or use **Scan Device IP** but
 
 Chose the new avaible device, press **Open**
 
-If **Scan Device IP** is not working properly it is very likely some security settings are causing it. Download [scan.html](https://therealmoeder.github.io/Energy2Shelly_ESP/.github/pages/scan.html) and store it on your local drive. Open from your local drive.
+If **Scan Device IP** is not working properly it is very likely some security settings are causing it. Download [scan.html](https://therealmoeder.github.io/Energy2Shelly_ESP/scan.html) and store it on your local drive. Open from your local drive.
 
 #### 5. go to configuration page and enter the detailed configuration.
 
