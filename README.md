@@ -116,6 +116,10 @@ The device will ask for user and password. Default: empty. In configuration you 
     - If the meter sends them, voltage (`32.7.0`/`52.7.0`/`72.7.0`), current (`31.7.0`/`51.7.0`/`71.7.0`), apparent power (`29.7.0`/`49.7.0`/`69.7.0`) and frequency (`14.7.0`) are used as well (also for <code>TIBBERPULSE</code>). Missing values keep the defaults (230 V, 50 Hz, current and apparent power derived from the active power).
     - The console shows a hex dump of the first received bytes and statistics every 30s, which helps to find wrong baud rate or invert settings.
     - On ESP32 a hardware UART (`Serial1`) is used, on ESP8266 SoftwareSerial. A reboot is required after changing the settings.
+  - <code>Marstek CT002/003</code>
+    - Enter CT IP adress
+    - Enter CT MAC adress. Note: It is not the WiFi MAC adress. You must use your Marstek App and readout the MAC from device.
+      Lower cases only, without ":"
 
   #### Here are some sample generic HTTP query paths for common devices:
   - Fronius: <code>http://IP-address/solar_api/v1/GetMeterRealtimeData.cgi?Scope=System</code>

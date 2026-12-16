@@ -1,6 +1,6 @@
 #include "Configuration.h"
 #include "../utils/utils.h"
-#include "../parsers/SunspecParser.h"
+#include "../parsers/Parsers.h"
 const char* configPath = "/config.json";
 unsigned long startMillis = 0;
 #ifdef ONA_ACTIVE
@@ -289,6 +289,12 @@ void interprete_parameters()
         filter["json"]=true;
         load_filtered_parameters(filter);
         DEBUG_SERIAL.println(F("Enabling MQTT data input"));
+        break;
+  case input_type_enum::MARSTEKCT00X:
+        filter["marstek"]=true;
+        load_filtered_parameters(filter);
+        initMarstekCT00XQueryPacket();
+        DEBUG_SERIAL.println(F("Enabling MARSTEKCT00X data input"));
         break;
    case input_type_enum::NONE:
    default:
