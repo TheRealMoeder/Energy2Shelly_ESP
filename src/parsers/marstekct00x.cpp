@@ -1,5 +1,6 @@
 #include "../config/Configuration.h"
 #include "../data/DataProcessing.h"
+#include "Parsers.h"
 
 const uint16_t CT_PORT    = 12345;
 
@@ -23,7 +24,7 @@ void initMarstekCT00XQueryPacket() {
   shellyMac.toLowerCase();  
 
   char body[96];
-  int bodyLen = snprintf(body, sizeof(body), "|%s|%s|%s|%s|0|0",
+  int bodyLen = snprintf(body, sizeof(body), "|%s|%s|%s|%s|D|0",
                          "VNSE3-0",
                          shellyMac.c_str(),
                          config_doc["marstek"]["CT_type"].as<const char*>(),
@@ -150,17 +151,24 @@ void marstekprintstatus(){
 }
 
 void parseMarstekCT00X() {
-  if (ctRequestPending) {
-    if (millis() - ctQuerySentTime < CT_TIMEOUT_MS) {
-      return; 
-    }
+  if (ctRequestPending) {   
     DEBUG_SERIAL.println(F("Marstek CT Timeout - new request will be sent"));
     timeoutCounter++;
   }
 
+  bool wifiAwake = WiFi.getSleep();
+  WiFi.setSleep(false);
   sendCtQuery();
   ctQuerySentTime = millis();
   ctRequestPending = true;
+  for (int i = 0; i < 50; i++) {
+    delay(10);
+    pollMarstek();
+    if (!ctRequestPending) {
+      break;
+    }
+  }
+  WiFi.setSleep(wifiAwake);
   marstekprintstatus();
 }
 
@@ -170,14 +178,15 @@ void pollMarstek() {
   }
 
   int packetSize = Udp->parsePacket();
-  if (packetSize > 0) {
+  while (packetSize > 0) {
     uint8_t incomingPacket[512];
     int len = Udp->read(incomingPacket, sizeof(incomingPacket) - 1);
     if (len > 0) {
       incomingPacket[len] = '\0';
       parseCtResponse(incomingPacket, len);
+      ctRequestPending = false;
     }
+    packetSize = Udp->parsePacket();
     
-    ctRequestPending = false;
   }
 }

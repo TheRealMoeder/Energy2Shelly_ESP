@@ -559,7 +559,7 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                 query_period: {
                     label: "Query Period (ms)",
                     max_length : 26,
-                    description: "The period in milliseconds for querying the Marstek server."
+                    description: "The period in milliseconds for querying the Marstek server. e.g., 3000ms."
                 }              
             },   
             json: {
