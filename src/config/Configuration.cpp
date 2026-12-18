@@ -561,12 +561,12 @@ void WifiManagerSetup(bool SW_update)
 
       }
       else {
-        if (config_doc["wifi"]["sleep_mode"].as<bool>()) {
+        if (config_doc["wifi"]["sleep_mode"].as<bool>()) { // default to false, i.e. WiFi sleep mode enabled
+          WiFi.setSleep(false);
+          DEBUG_SERIAL.println(F("WiFi always hot mode enabled."));
+        } else {
           WiFi.setSleep(true);
           DEBUG_SERIAL.println(F("WiFi sleep mode enabled."));
-        } else {
-          WiFi.setSleep(false);
-          DEBUG_SERIAL.println(F("WiFi sleep mode disabled."));
         }
       }
   }

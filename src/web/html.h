@@ -176,8 +176,8 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                     description: "The password for the WiFi network."
                 },
                 sleep_mode: {
-                    label: "WiFi Sleep Mode",
-                    description: "Enable or disable WiFi sleep mode.",
+                    label: "WiFi always hot",
+                    description: "false=WiFi sleep mode enabled, true=WiFi always hot",
                     options: [false, true]
                 }
             },
