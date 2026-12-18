@@ -177,7 +177,7 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                 },
                 sleep_mode: {
                     label: "WiFi always hot",
-                    description: "false=WiFi sleep mode enabled, true=WiFi always hot",
+                    description: "false=WiFi sleep mode enabled, true=WiFi always hot. !Observe temperature and power consumption when using WiFi always hot mode!",
                     options: [false, true]
                 }
             },
