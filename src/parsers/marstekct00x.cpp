@@ -11,6 +11,8 @@ const uint8_t ETX = 0x03;
 static bool ctRequestPending = false;
 static unsigned long ctQuerySentTime = 0;
 #define CT_TIMEOUT_MS  5000
+static unsigned long timeoutCounter = 0;
+static unsigned long requestCounter = 0;
 
 
 char* ctQueryPacket = nullptr;
@@ -71,6 +73,7 @@ void sendCtQuery() {
   Udp->beginPacket(marstek_server, CT_PORT);
   Udp->write((const uint8_t*)ctQueryPacket, ctQueryPacketLen);
   Udp->endPacket();
+  requestCounter++;
 }
 
 void parseCtResponse(uint8_t* buffer, int len) { 
@@ -132,17 +135,30 @@ void parseCtResponse(uint8_t* buffer, int len) {
   }
 }
 
+void marstekprintstatus(){
+    DEBUG_SERIAL.print(F("Timeout counter: "));
+    DEBUG_SERIAL.print(timeoutCounter);
+    DEBUG_SERIAL.print(F(", Timeout average: "));
+    if (requestCounter > 0) {
+        DEBUG_SERIAL.print((float)timeoutCounter / (float)requestCounter * 1000.0);
+    } else {
+        DEBUG_SERIAL.print(F("N/A"));
+    }
+}
+
 void parseMarstekCT00X() {
   if (ctRequestPending) {
     if (millis() - ctQuerySentTime < CT_TIMEOUT_MS) {
       return; 
     }
-    DEBUG_SERIAL.println("Marstek CT Timeout - new request will be sent");
+    DEBUG_SERIAL.println(F("Marstek CT Timeout - new request will be sent"));
+    timeoutCounter++;
   }
 
   sendCtQuery();
   ctQuerySentTime = millis();
   ctRequestPending = true;
+  marstekprintstatus();
 }
 
 void pollMarstek() {
