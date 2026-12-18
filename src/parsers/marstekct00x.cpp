@@ -19,12 +19,13 @@ char* ctQueryPacket = nullptr;
 size_t ctQueryPacketLen = 0;
 
 void initMarstekCT00XQueryPacket() {
- 
+  String shellyMac = config_doc["shelly"]["shelly_mac"] | "";
+  shellyMac.toLowerCase();  
 
   char body[96];
   int bodyLen = snprintf(body, sizeof(body), "|%s|%s|%s|%s|0|0",
-                         "HMG-50",
-                         config_doc["shelly"]["shelly_mac"].as<const char*>(),
+                         "VNSE3-0",
+                         shellyMac.c_str(),
                          config_doc["marstek"]["CT_type"].as<const char*>(),
                          marstek_server_mac);
 
@@ -73,6 +74,7 @@ void sendCtQuery() {
   Udp->beginPacket(marstek_server, CT_PORT);
   Udp->write((const uint8_t*)ctQueryPacket, ctQueryPacketLen);
   Udp->endPacket();
+  yield();
   requestCounter++;
 }
 
@@ -140,9 +142,9 @@ void marstekprintstatus(){
     DEBUG_SERIAL.print(timeoutCounter);
     DEBUG_SERIAL.print(F(", Timeout average: "));
     if (requestCounter > 0) {
-        DEBUG_SERIAL.print((float)timeoutCounter / (float)requestCounter * 1000.0);
+        DEBUG_SERIAL.println((float)timeoutCounter / (float)requestCounter * 1000.0);
     } else {
-        DEBUG_SERIAL.print(F("N/A"));
+        DEBUG_SERIAL.println(F("N/A"));
     }
 }
 
