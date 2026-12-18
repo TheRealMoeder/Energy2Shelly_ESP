@@ -142,7 +142,8 @@ void marstekprintstatus(){
     DEBUG_SERIAL.print(timeoutCounter);
     DEBUG_SERIAL.print(F(", Timeout average: "));
     if (requestCounter > 0) {
-        DEBUG_SERIAL.println((float)timeoutCounter / (float)requestCounter * 1000.0);
+        DEBUG_SERIAL.print((float)timeoutCounter / (float)requestCounter * 1000.0);
+        DEBUG_SERIAL.println(F("/1000"));
     } else {
         DEBUG_SERIAL.println(F("N/A"));
     }
