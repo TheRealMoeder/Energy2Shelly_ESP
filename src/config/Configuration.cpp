@@ -560,6 +560,15 @@ void WifiManagerSetup(bool SW_update)
 #endif
 
       }
+      else {
+        if (config_doc["wifi"]["sleep_mode"].as<bool>()) {
+          WiFi.setSleep(true);
+          DEBUG_SERIAL.println(F("WiFi sleep mode enabled."));
+        } else {
+          WiFi.setSleep(false);
+          DEBUG_SERIAL.println(F("WiFi sleep mode disabled."));
+        }
+      }
   }
   
    
