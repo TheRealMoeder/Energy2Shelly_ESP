@@ -295,7 +295,7 @@ extern const char* tibber_rpc[];
 #define marstek_server config_doc["marstek"]["server_ip"].as<const char*>()
 #define marstek_server_mac config_doc["marstek"]["server_mac"].as<const char*>()
 #define query_period_marstek_u32 (config_doc["marstek"]["query_period"].as<uint32_t>())
-#define MARSTEK_RECIEVER_PORT 55300
+#define MARSTEK_RECIEVER_PORT 22222
 
 // default RX pin for the SML reading head, depending on the chip
 #ifndef SML_DEFAULT_RX_PIN
@@ -377,6 +377,7 @@ extern const byte DNS_PORT;
 extern unsigned long WiFi_lastScanTime;
 #define WIFI_SCAN_INTERVAL 15000 
 extern bool WiFi_scanInProgress;
+extern bool Wifi_sleepMode;
 
 // Platform-specific UDP print macro
 #ifdef ESP32

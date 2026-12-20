@@ -80,6 +80,7 @@ DNSServer dnsServer;
 const byte DNS_PORT = 53;
 unsigned long WiFi_lastScanTime = 0;
 bool WiFi_scanInProgress = false;
+bool Wifi_sleepMode = true; // default to true, can be overridden by config
 // ============================================================================
 // MDNS RESPONDER HANDLES (ESP8266 only)
 // ============================================================================
@@ -563,9 +564,11 @@ void WifiManagerSetup(bool SW_update)
       else {
         if (config_doc["wifi"]["sleep_mode"].as<bool>()) { // default to false, i.e. WiFi sleep mode enabled
           WiFi.setSleep(false);
+          Wifi_sleepMode=false;
           DEBUG_SERIAL.println(F("WiFi always hot mode enabled."));
         } else {
           WiFi.setSleep(true);
+          Wifi_sleepMode=true;
           DEBUG_SERIAL.println(F("WiFi sleep mode enabled."));
         }
       }

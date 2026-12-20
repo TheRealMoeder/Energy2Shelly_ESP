@@ -177,7 +177,7 @@ void pollMarstek() {
       parseCtResponse(incomingPacket, len);
       ctRequestPending = false;
       marstekprintstatus();
-      WiFi.setSleep(config_doc["wifi"]["sleep_mode"].as<bool>());
+      WiFi.setSleep(Wifi_sleepMode);
 
     }
     packetSize = Udp->parsePacket();
