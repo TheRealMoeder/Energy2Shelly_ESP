@@ -156,19 +156,11 @@ void parseMarstekCT00X() {
     timeoutCounter++;
   }
 
-  bool wifiAwake = WiFi.getSleep();
   WiFi.setSleep(false);
+  delay(10);
   sendCtQuery();
   ctQuerySentTime = millis();
   ctRequestPending = true;
-  for (int i = 0; i < 50; i++) {
-    delay(10);
-    pollMarstek();
-    if (!ctRequestPending) {
-      break;
-    }
-  }
-  WiFi.setSleep(wifiAwake);
 }
 
 void pollMarstek() {
@@ -185,6 +177,8 @@ void pollMarstek() {
       parseCtResponse(incomingPacket, len);
       ctRequestPending = false;
       marstekprintstatus();
+      WiFi.setSleep(config_doc["wifi"]["sleep_mode"].as<bool>());
+
     }
     packetSize = Udp->parsePacket();
     
