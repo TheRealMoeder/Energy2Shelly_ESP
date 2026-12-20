@@ -24,7 +24,7 @@ void initMarstekCT00XQueryPacket() {
   shellyMac.toLowerCase();  
 
   char body[96];
-  int bodyLen = snprintf(body, sizeof(body), "|%s|%s|%s|%s|D|0",
+  int bodyLen = snprintf(body, sizeof(body), "|%s|%s|%s|%s|0|0",
                          "VNSE3-0",
                          shellyMac.c_str(),
                          config_doc["marstek"]["CT_type"].as<const char*>(),
@@ -180,6 +180,7 @@ void pollMarstek() {
       WiFi.setSleep(Wifi_sleepMode);
 
     }
+    Udp->flush();
     packetSize = Udp->parsePacket();
     
   }
