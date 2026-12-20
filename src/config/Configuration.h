@@ -142,10 +142,9 @@ public:
 
             // Scan the contiguous linear segment for the last newline terminator
             for (size_t i = 0; i < lin; i++) {
-                n++;
                 if (queue[r + i] == '\n') {
+                    n = i + 1; // Include the newline character in the chunk
                     nl = true;
-                    break;
                 }
             }
 
