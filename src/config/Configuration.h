@@ -131,7 +131,7 @@ public:
            return;
         }
 
-        // Drain all complete lines as long as unread bytes exist and WebSocket buffers are free
+        // Batch and drain all complete lines as long as unread bytes exist and WebSocket buffers are free
         while (head != tail && wsConsole.availableForWriteAll()) {
             // Snapshot volatile indices and calculate contiguous readable bytes before wrap-around
             size_t r = tail;
@@ -140,7 +140,7 @@ public:
             size_t n = 0;
             bool nl = false;
 
-            // Scan the contiguous linear segment for a newline terminator
+            // Scan the contiguous linear segment for the last newline terminator
             for (size_t i = 0; i < lin; i++) {
                 n++;
                 if (queue[r + i] == '\n') {
