@@ -58,32 +58,34 @@
         var consoleDiv = document.getElementById('console');
         var autoscrollCheck = document.getElementById('autoscroll');
         var messageBuffer = "";
+        function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
         function getTimestamp() {
             var now = new Date();
             return '[' + now.toTimeString().split(' ')[0] + '] ';
         }
         ws.onopen = function() {
-            consoleDiv.innerHTML += '<span class="timestamp">' + getTimestamp() + '</span><span style="color:#28a745;">[Connected to WebSocket on Port ' + wsPort + ']</span><br>';
+            consoleDiv.insertAdjacentHTML("beforeend", '<span class="timestamp">' + getTimestamp() + '</span><span style="color:#28a745;">[Connected to WebSocket on Port ' + wsPort + ']</span><br>';
         };
         ws.onmessage = function(event) {
             messageBuffer += event.data;
             if (messageBuffer.indexOf('\n') !== -1) {
                 var lines = messageBuffer.split(/\r?\n/);
                 messageBuffer = lines.pop();
-                var timeTag = '<span class="timestamp">' + getTimestamp() + '</span>';
+                var timeTag = '<span class="timestamp">' + getTimestamp() + '</span>', batch = "";
                 lines.forEach(function(line) {
                     var cleanLine = line.trim();
                     if (cleanLine.length > 0) {
-                        consoleDiv.innerHTML += timeTag + cleanLine + '<br>';
+                        consoleDiv.insertAdjacentHTML("beforeend", timeTag + cleanLine + '<br>';
                     }
                 });
-                if (autoscrollCheck.checked) {
+                if (batch) consoleDiv.insertAdjacentHTML("beforeend", batch);
+        if (autoscrollCheck.checked) {
                     consoleDiv.scrollTop = consoleDiv.scrollHeight;
                 }
             }
         };
         ws.onclose = function() {
-            consoleDiv.innerHTML += '<span class="timestamp">' + getTimestamp() + '</span><span style="color:#dc3545; font-weight:bold;">[Disconnected from Server]</span><br>';
+            consoleDiv.insertAdjacentHTML("beforeend", '<span class="timestamp">' + getTimestamp() + '</span><span style="color:#dc3545; font-weight:bold;">[Disconnected from Server]</span><br>';
         };
         function clearConsole() {
             consoleDiv.innerHTML = '<span class="timestamp">' + getTimestamp() + '</span><span class="status">[Console cleared]</span><br>';
