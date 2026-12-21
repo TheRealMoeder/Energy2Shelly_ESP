@@ -250,6 +250,10 @@ void parseUdpRPC() {
     int rSize = UdpRPC.read(buffer, sizeof(buffer) - 1);
     buffer[rSize] = '\0';
     DEBUG_SERIAL.print(F("Received UDP packet on port 1010: "));
+    DEBUG_SERIAL.print(UdpRPC.remoteIP());
+    DEBUG_SERIAL.print(F(":"));
+    DEBUG_SERIAL.print(UdpRPC.remotePort());
+    DEBUG_SERIAL.print(F(" -> "));    
     DEBUG_SERIAL.println((char *)buffer);
     deserializeJson(json, buffer);
     if (json["method"].is<JsonVariant>()) {
