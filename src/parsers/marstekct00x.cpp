@@ -1,6 +1,7 @@
 #include "../config/Configuration.h"
 #include "../data/DataProcessing.h"
 #include "Parsers.h"
+#include "../utils/utils.h"
 
 const uint16_t CT_PORT    = 12345;
 
@@ -25,7 +26,7 @@ void initMarstekCT00XQueryPacket() {
 
   char body[96];
   int bodyLen = snprintf(body, sizeof(body), "|%s|%s|%s|%s|0|0",
-                         "VNSE3-0",
+                         "HMG-50",
                          shellyMac.c_str(),
                          config_doc["marstek"]["CT_type"].as<const char*>(),
                          marstek_server_mac);
@@ -76,6 +77,7 @@ void sendCtQuery() {
   Udp->write((const uint8_t*)ctQueryPacket, ctQueryPacketLen);
   Udp->endPacket();
   yield();
+  printPacket((const uint8_t*)ctQueryPacket, ctQueryPacketLen);
   requestCounter++;
 }
 
@@ -174,13 +176,13 @@ void pollMarstek() {
     int len = Udp->read(incomingPacket, sizeof(incomingPacket) - 1);
     if (len > 0) {
       incomingPacket[len] = '\0';
+      printPacket((const uint8_t*)incomingPacket, len);
       parseCtResponse(incomingPacket, len);
       ctRequestPending = false;
       marstekprintstatus();
       WiFi.setSleep(Wifi_sleepMode);
 
     }
-    Udp->flush();
     packetSize = Udp->parsePacket();
     
   }
