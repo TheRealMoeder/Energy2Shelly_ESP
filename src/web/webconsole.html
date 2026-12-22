@@ -64,7 +64,7 @@
             return '[' + now.toTimeString().split(' ')[0] + '] ';
         }
         ws.onopen = function() {
-            consoleDiv.insertAdjacentHTML("beforeend", '<span class="timestamp">' + getTimestamp() + '</span><span style="color:#28a745;">[Connected to WebSocket on Port ' + wsPort + ']</span><br>';
+            consoleDiv.insertAdjacentHTML("beforeend", '<span class="timestamp">' + getTimestamp() + '</span><span style="color:#28a745;">[Connected to WebSocket on Port ' + wsPort + ']</span><br>');
         };
         ws.onmessage = function(event) {
             messageBuffer += event.data;
@@ -75,7 +75,7 @@
                 lines.forEach(function(line) {
                     var cleanLine = line.trim();
                     if (cleanLine.length > 0) {
-                        consoleDiv.insertAdjacentHTML("beforeend", timeTag + cleanLine + '<br>';
+                        consoleDiv.insertAdjacentHTML("beforeend", timeTag + esc(cleanLine) + '<br>');
                     }
                 });
                 if (batch) consoleDiv.insertAdjacentHTML("beforeend", batch);
@@ -85,7 +85,7 @@
             }
         };
         ws.onclose = function() {
-            consoleDiv.insertAdjacentHTML("beforeend", '<span class="timestamp">' + getTimestamp() + '</span><span style="color:#dc3545; font-weight:bold;">[Disconnected from Server]</span><br>';
+            consoleDiv.insertAdjacentHTML("beforeend", '<span class="timestamp">' + getTimestamp() + '</span><span style="color:#dc3545; font-weight:bold;">[Disconnected from Server]</span><br>');
         };
         function clearConsole() {
             consoleDiv.innerHTML = '<span class="timestamp">' + getTimestamp() + '</span><span class="status">[Console cleared]</span><br>';
