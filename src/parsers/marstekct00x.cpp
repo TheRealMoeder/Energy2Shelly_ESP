@@ -12,7 +12,6 @@ const uint8_t ETX = 0x03;
 
 static bool ctRequestPending = false;
 static unsigned long ctQuerySentTime = 0;
-#define CT_TIMEOUT_MS  5000
 static unsigned long timeoutCounter = 0;
 static unsigned long requestCounter = 0;
 
