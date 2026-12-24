@@ -8,6 +8,7 @@ size_t shellyGetDeviceInfo(char* buffer, size_t maxLen);
 size_t sysGetConfig(char* buffer, size_t maxLen);
 size_t sysGetStatus(char* buffer, size_t maxLen);
 size_t EMGetStatus(char* buffer, size_t maxLen);
+size_t EMGetStatus_select(char* buffer, size_t maxLen, uint8_t phase_selection=255);
 size_t EMDataGetStatus(char* buffer, size_t maxLen);
 size_t EMGetConfig(char* buffer, size_t maxLen);
 size_t shellyGetConfig(char* buffer, size_t maxLen);

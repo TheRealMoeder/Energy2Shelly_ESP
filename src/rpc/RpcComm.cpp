@@ -77,7 +77,7 @@ size_t shellyListMethods(char* buffer, size_t maxLen) {
 }
 
 // Router function allocating a local payload per request channel to prevent race conditions
-void buildRpcResponse(const char* method, long rpcId, const char* src, String& output) {
+void buildRpcResponse(const char* method, long rpcId, const char* src, String& output, uint8_t phase_selection) {
     const size_t INNER_SIZE = 1792; 
     String innerJson;
     innerJson.reserve(INNER_SIZE);
@@ -88,7 +88,9 @@ void buildRpcResponse(const char* method, long rpcId, const char* src, String& o
     else if (strcmp_P(method, PSTR("Shelly.GetConfig")) == 0) shellyGetConfig(innerPtr, INNER_SIZE);
     else if (strcmp_P(method, PSTR("Shelly.GetStatus")) == 0) shellyGetStatus(innerPtr, INNER_SIZE);
     else if (strcmp_P(method, PSTR("Shelly.ListMethods")) == 0) shellyListMethods(innerPtr, INNER_SIZE);
-    else if (strcmp_P(method, PSTR("EM.GetStatus")) == 0) EMGetStatus(innerPtr, INNER_SIZE);
+    else if (strcmp_P(method, PSTR("EM.GetStatus")) == 0) { 
+       if (phase_selection!=255)  { EMGetStatus_select(innerPtr, INNER_SIZE,phase_selection);} else { EMGetStatus(innerPtr, INNER_SIZE);  }
+    }
     else if (strcmp_P(method, PSTR("EMData.GetStatus")) == 0) EMDataGetStatus(innerPtr, INNER_SIZE);
     else if (strcmp_P(method, PSTR("EM.GetConfig")) == 0) EMGetConfig(innerPtr, INNER_SIZE);
     else if (strcmp_P(method, PSTR("Script.GetCode")) == 0) scriptGetCode(innerPtr, INNER_SIZE);
@@ -242,6 +244,18 @@ void notifyStatusWebSocket() {
   }
 }
 
+bool comparePhaseSelectIPs(IPAddress IP, uint8_t *buffer, int len) 
+{
+  IPAddress localIP=WiFi.localIP();
+  if (IP[0]!=localIP[0]) return false; // 192 ? => no return
+  if (IP[1]!=localIP[1]) return false; // 168 ? => no return
+  if (IP[2]!=localIP[2]) return false; // 178 ? => no return
+  for (int i=0;i<len;i++) {
+    if (IP[3]==buffer[i]) return true;
+  }
+  return false;
+}
+
 void parseUdpRPC() {
   uint8_t buffer[1024];
   int packetSize = UdpRPC.parsePacket();
@@ -249,10 +263,12 @@ void parseUdpRPC() {
     JsonDocument json;
     int rSize = UdpRPC.read(buffer, sizeof(buffer) - 1);
     buffer[rSize] = '\0';
+    IPAddress remoteIP=UdpRPC.remoteIP();
+    uint16_t remotePort=UdpRPC.remotePort();
     DEBUG_SERIAL.print(F("Received UDP packet on port 1010: "));
-    DEBUG_SERIAL.print(UdpRPC.remoteIP());
+    DEBUG_SERIAL.print(remoteIP);
     DEBUG_SERIAL.print(F(":"));
-    DEBUG_SERIAL.print(UdpRPC.remotePort());
+    DEBUG_SERIAL.print(remotePort);
     DEBUG_SERIAL.print(F(" -> "));    
     DEBUG_SERIAL.println((char *)buffer);
     deserializeJson(json, buffer);
@@ -261,9 +277,20 @@ void parseUdpRPC() {
       const char* method = json["method"] | "";
 
       String udpAnswer;
-      buildRpcResponse(method, localRpcId, "EMPTY", udpAnswer);
 
-      UdpRPC.beginPacket(UdpRPC.remoteIP(), UdpRPC.remotePort());
+      uint8_t phase_select=0;
+      if (comparePhaseSelectIPs(remoteIP,Alist,RPC_PHASE_ASSIGN_LIST_SIZE)) phase_select |= 1;
+      if (comparePhaseSelectIPs(remoteIP,Blist,RPC_PHASE_ASSIGN_LIST_SIZE)) phase_select |= 2;
+      if (comparePhaseSelectIPs(remoteIP,Clist,RPC_PHASE_ASSIGN_LIST_SIZE)) phase_select |= 4;
+
+      if (phase_select==0) {
+        buildRpcResponse(method, localRpcId, "EMPTY", udpAnswer);
+      }
+      else {
+        buildRpcResponse(method, localRpcId, "EMPTY", udpAnswer, phase_select);
+      }
+
+      UdpRPC.beginPacket(remoteIP, remotePort);
       if (udpAnswer.length() > 0) {
         UdpRPC.UDPPRINT(udpAnswer.c_str());
       } else {

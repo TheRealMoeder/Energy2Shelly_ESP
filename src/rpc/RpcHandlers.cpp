@@ -110,6 +110,32 @@ size_t EMGetStatus(char* buffer, size_t maxLen) {
   return finalize_buffer(written, maxLen);
 }
 
+size_t EMGetStatus_select(char* buffer, size_t maxLen, uint8_t phase_selection) {
+  double A=phase_selection & 0x01 ? 1.0 : 0;
+  double B=phase_selection & 0x02 ? 1.0 : 0;
+  double C=phase_selection & 0x04 ? 1.0 : 0;
+
+  float total_power = A*PhasePower[0].power + B*PhasePower[1].power + C*PhasePower[2].power;
+  float total_apparent = A*PhasePower[0].apparentPower + B*PhasePower[1].apparentPower + C*PhasePower[2].apparentPower;
+
+  int written = snprintf_P(buffer, maxLen,
+      PSTR("{\"id\":0,\"a_current\":%.2f,\"a_voltage\":%.2f,\"a_act_power\":%.2f,\"a_aprt_power\":%.2f,\"a_pf\":%.2f,\"a_freq\":%.2f,"
+      "\"b_current\":%.2f,\"b_voltage\":%.2f,\"b_act_power\":%.2f,\"b_aprt_power\":%.2f,\"b_pf\":%.2f,\"b_freq\":%.2f,"
+      "\"c_current\":%.2f,\"c_voltage\":%.2f,\"c_act_power\":%.2f,\"c_aprt_power\":%.2f,\"c_pf\":%.2f,\"c_freq\":%.2f,"
+      "\"n_current\":null,\"total_current\":%.2f,\"total_act_power\":%.2f,\"total_aprt_power\":%.2f,\"user_calibrated_phase\":[]}"),
+      A*PhasePower[0].current, PhasePower[0].voltage, A*PhasePower[0].power, A*PhasePower[0].apparentPower, PhasePower[0].powerFactor, PhasePower[0].frequency,
+      B*PhasePower[1].current, PhasePower[1].voltage, B*PhasePower[1].power, B*PhasePower[1].apparentPower, PhasePower[1].powerFactor, PhasePower[1].frequency,
+      C*PhasePower[2].current, PhasePower[2].voltage, C*PhasePower[2].power, C*PhasePower[2].apparentPower, PhasePower[2].powerFactor, PhasePower[2].frequency,
+      total_power / defaultVoltage, total_power, total_apparent
+  );
+  blinkled(ledblinkduration);
+  return finalize_buffer(written, maxLen);
+
+
+}
+
+
+
 // aligned with Shelly API docs
 size_t EMDataGetStatus(char* buffer, size_t maxLen) {
   int written = snprintf_P(buffer, maxLen,

@@ -339,6 +339,11 @@ extern unsigned long period;
 extern int rpcId;
 extern char rpcUser[20];
 
+#define RPC_PHASE_ASSIGN_LIST_SIZE 3
+extern uint8_t Alist[RPC_PHASE_ASSIGN_LIST_SIZE];
+extern uint8_t Blist[RPC_PHASE_ASSIGN_LIST_SIZE];
+extern uint8_t Clist[RPC_PHASE_ASSIGN_LIST_SIZE];
+
 // flags for saving/resetting WifiManager data
 extern bool shouldSaveConfig;
 extern bool shouldResetConfig;
