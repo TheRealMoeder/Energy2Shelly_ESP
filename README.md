@@ -120,6 +120,7 @@ The device will ask for user and password. Default: empty. In configuration you 
     - Enter CT IP adress
     - Enter CT MAC adress. Note: It is not the WiFi MAC adress. You must use your Marstek App and readout the MAC from device.
       Lower cases only, without ":"
+    - Have a look at doc/Energy2Shelly_Marstek_CT00X.md
 
   #### Here are some sample generic HTTP query paths for common devices:
   - Fronius: <code>http://IP-address/solar_api/v1/GetMeterRealtimeData.cgi?Scope=System</code>

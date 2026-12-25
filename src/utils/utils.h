@@ -32,6 +32,7 @@ Energy2Shelly_ResetReason clear_rtc_power_on(void);
 
 String getISO8601Time();
 void getISO8601Time(char *buf, size_t size_buffer);
+void printPacket(const uint8_t* packet, size_t length);
 
 // to be tuned for ESP32 and ESP8266
 #if defined(ESP32)

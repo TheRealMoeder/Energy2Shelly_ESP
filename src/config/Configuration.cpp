@@ -46,6 +46,10 @@ double offsetPerPhase = 0;
 // RPC settings
 int rpcId = 1;
 char rpcUser[20] = "user_1";
+uint8_t Alist[RPC_PHASE_ASSIGN_LIST_SIZE]={0};
+uint8_t Blist[RPC_PHASE_ASSIGN_LIST_SIZE]={0};
+uint8_t Clist[RPC_PHASE_ASSIGN_LIST_SIZE]={0};
+
 
 // flags for saving/resetting WifiManager data
 bool shouldSaveConfig = false;
@@ -80,6 +84,7 @@ DNSServer dnsServer;
 const byte DNS_PORT = 53;
 unsigned long WiFi_lastScanTime = 0;
 bool WiFi_scanInProgress = false;
+bool Wifi_sleepMode = true; // default to true, can be overridden by config
 // ============================================================================
 // MDNS RESPONDER HANDLES (ESP8266 only)
 // ============================================================================
@@ -227,6 +232,53 @@ void wifi_scan()
 
 }
 
+
+void parseCsvToUint8Array(JsonVariant variant, uint8_t* targetArray, size_t maxSize) {
+  for (size_t i = 0; i < maxSize; i++) {
+    targetArray[i] = 0;
+  }
+
+  if (variant.isNull()) {
+    return;
+  }
+
+  if (variant.is<int>()) {
+    if (maxSize > 0) {
+      targetArray[0] = variant.as<uint8_t>();
+    }
+    return;
+  }
+
+  const char* csvStr = variant.as<const char*>();
+  if (!csvStr || csvStr[0] == '\0') {
+    return;
+  }
+
+  const char* ptr = csvStr;
+  for (size_t i = 0; i < maxSize && *ptr != '\0'; i++) {
+    char* endPtr;
+    long val = strtol(ptr, &endPtr, 10);
+
+    if (ptr == endPtr) {
+      break;
+    }
+
+    targetArray[i] = (uint8_t)val;
+    ptr = endPtr;
+
+    while (*ptr == ' ' || *ptr == '\t') {
+      ptr++;
+    }
+
+    if (*ptr == ',') {
+      ptr++;
+    } else {
+      break;
+    }
+  }
+}
+
+
 void interprete_parameters()
 {
   JsonDocument filter;
@@ -337,6 +389,11 @@ void interprete_parameters()
   if (shelly_name.length() > 128) {
     shelly_name = shelly_name.substring(0, 128);
   }
+
+  parseCsvToUint8Array(config_doc["shelly"]["Alist"], Alist, RPC_PHASE_ASSIGN_LIST_SIZE);
+  parseCsvToUint8Array(config_doc["shelly"]["Blist"], Blist, RPC_PHASE_ASSIGN_LIST_SIZE);
+  parseCsvToUint8Array(config_doc["shelly"]["Clist"], Clist, RPC_PHASE_ASSIGN_LIST_SIZE);
+
 
 #ifdef ONA_ACTIVE
   if (config_doc["ona"]["publish_period"].isNull())  config_doc["ona"]["publish_period"]=0;
@@ -559,6 +616,17 @@ void WifiManagerSetup(bool SW_update)
         WiFi.setSleep(false);       
 #endif
 
+      }
+      else {
+        if (config_doc["wifi"]["sleep_mode"].as<bool>()) { // default to false, i.e. WiFi sleep mode enabled
+          WiFi.setSleep(false);
+          Wifi_sleepMode=false;
+          DEBUG_SERIAL.println(F("WiFi always hot mode enabled."));
+        } else {
+          WiFi.setSleep(true);
+          Wifi_sleepMode=true;
+          DEBUG_SERIAL.println(F("WiFi sleep mode enabled."));
+        }
       }
   }
   
