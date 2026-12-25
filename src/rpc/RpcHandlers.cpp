@@ -94,7 +94,8 @@ size_t sysGetStatus(char* buffer, size_t maxLen, void *param) {
 
 // aligned with Shelly API docs
 size_t EMGetStatus(char* buffer, size_t maxLen, void *param) {
-  uint8_t phase_selection = *(uint8_t*)param;
+  uint8_t phase_selection = (param != nullptr) ? *(uint8_t*)param : 0x07;
+
   double A=phase_selection & 0x01 ? 1.0 : 0;
   double B=phase_selection & 0x02 ? 1.0 : 0;
   double C=phase_selection & 0x04 ? 1.0 : 0;
