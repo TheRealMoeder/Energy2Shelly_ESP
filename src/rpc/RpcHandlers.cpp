@@ -15,8 +15,9 @@ struct JsonWriter {
   char* buf;
   size_t maxLen;
   size_t pos;
+  void *param;
 
-  JsonWriter(char* buffer, size_t len) : buf(buffer), maxLen(len), pos(0) {
+  JsonWriter(char* buffer, size_t len, void *param) : buf(buffer), maxLen(len), pos(0), param(param) {
     if (buf != nullptr && maxLen > 0) {
       buf[0] = '\0';
     }
@@ -35,14 +36,14 @@ struct JsonWriter {
   }
 
   // Overload 2: Embed output from another RPC handler function
-  void write(size_t (*handler)(char*, size_t)) {
+  void write(size_t (*handler)(char*, size_t, void *)) {
     if (!hasSpace()) return;
-    pos += handler(buf + pos, maxLen - pos);
+    pos += handler(buf + pos, maxLen - pos, param);
   }
 };
 
 // aligned with Shelly API docs
-size_t shellyGetDeviceInfo(char* buffer, size_t maxLen) {
+size_t shellyGetDeviceInfo(char* buffer, size_t maxLen, void *param) {
   int written = snprintf_P(buffer, maxLen,
       PSTR("{\"id\":\"%s\",\"mac\":\"%s\",\"slot\":1,\"model\":\"SPEM-003CEBEU\",\"gen\":%d,\"fw_id\":\"%s\",\"ver\":\"1.4.4\",\"app\":\"Pro3EM\",\"auth_en\":false,\"auth_domain\":null,\"profile\":\"triphase\"}"),
       shelly_name.c_str(), shelly_mac.as<const char*>(), shelly_gen.as<int>(), shelly_fw_id.as<const char*>()
@@ -52,7 +53,7 @@ size_t shellyGetDeviceInfo(char* buffer, size_t maxLen) {
 }
 
 // aligned with Shelly API docs
-size_t sysGetConfig(char* buffer, size_t maxLen) {
+size_t sysGetConfig(char* buffer, size_t maxLen, void *param) {
   IPAddress ip = WiFi.localIP();
   int written = snprintf_P(buffer, maxLen,
       PSTR("{\"device\":{\"name\":\"%s\",\"mac\":\"%s\",\"fw_id\":\"%s\",\"eco_mode\":false,\"profile\":\"triphase\",\"discoverable\":false},"
@@ -65,7 +66,7 @@ size_t sysGetConfig(char* buffer, size_t maxLen) {
 }
 
 // aligned with Shelly API docs
-size_t sysGetStatus(char* buffer, size_t maxLen) {
+size_t sysGetStatus(char* buffer, size_t maxLen, void *param) {
   time_t now = time(nullptr);
   struct tm timeinfo;
   localtime_r(&now, &timeinfo);
@@ -92,25 +93,8 @@ size_t sysGetStatus(char* buffer, size_t maxLen) {
 }
 
 // aligned with Shelly API docs
-size_t EMGetStatus(char* buffer, size_t maxLen) {
-  float total_power = PhasePower[0].power + PhasePower[1].power + PhasePower[2].power;
-  float total_apparent = PhasePower[0].apparentPower + PhasePower[1].apparentPower + PhasePower[2].apparentPower;
-
-  int written = snprintf_P(buffer, maxLen,
-      PSTR("{\"id\":0,\"a_current\":%.2f,\"a_voltage\":%.2f,\"a_act_power\":%.2f,\"a_aprt_power\":%.2f,\"a_pf\":%.2f,\"a_freq\":%.2f,"
-      "\"b_current\":%.2f,\"b_voltage\":%.2f,\"b_act_power\":%.2f,\"b_aprt_power\":%.2f,\"b_pf\":%.2f,\"b_freq\":%.2f,"
-      "\"c_current\":%.2f,\"c_voltage\":%.2f,\"c_act_power\":%.2f,\"c_aprt_power\":%.2f,\"c_pf\":%.2f,\"c_freq\":%.2f,"
-      "\"n_current\":null,\"total_current\":%.2f,\"total_act_power\":%.2f,\"total_aprt_power\":%.2f,\"user_calibrated_phase\":[]}"),
-      PhasePower[0].current, PhasePower[0].voltage, PhasePower[0].power, PhasePower[0].apparentPower, PhasePower[0].powerFactor, PhasePower[0].frequency,
-      PhasePower[1].current, PhasePower[1].voltage, PhasePower[1].power, PhasePower[1].apparentPower, PhasePower[1].powerFactor, PhasePower[1].frequency,
-      PhasePower[2].current, PhasePower[2].voltage, PhasePower[2].power, PhasePower[2].apparentPower, PhasePower[2].powerFactor, PhasePower[2].frequency,
-      total_power / defaultVoltage, total_power, total_apparent
-  );
-  blinkled(ledblinkduration);
-  return finalize_buffer(written, maxLen);
-}
-
-size_t EMGetStatus_select(char* buffer, size_t maxLen, uint8_t phase_selection) {
+size_t EMGetStatus(char* buffer, size_t maxLen, void *param) {
+  uint8_t phase_selection = *(uint8_t*)param;
   double A=phase_selection & 0x01 ? 1.0 : 0;
   double B=phase_selection & 0x02 ? 1.0 : 0;
   double C=phase_selection & 0x04 ? 1.0 : 0;
@@ -137,7 +121,7 @@ size_t EMGetStatus_select(char* buffer, size_t maxLen, uint8_t phase_selection) 
 
 
 // aligned with Shelly API docs
-size_t EMDataGetStatus(char* buffer, size_t maxLen) {
+size_t EMDataGetStatus(char* buffer, size_t maxLen, void *param) {
   int written = snprintf_P(buffer, maxLen,
       PSTR("{\"id\":0,\"a_total_act_energy\":%.2f,\"a_total_act_ret_energy\":%.2f,"
       "\"b_total_act_energy\":%.2f,\"b_total_act_ret_energy\":%.2f,"
@@ -154,7 +138,7 @@ size_t EMDataGetStatus(char* buffer, size_t maxLen) {
 }
 
 // aligned with Shelly API docs
-size_t EMGetConfig(char* buffer, size_t maxLen) {
+size_t EMGetConfig(char* buffer, size_t maxLen, void *param) {
   int written = snprintf_P(buffer, maxLen,
       PSTR("{\"id\":0,\"name\":null,\"blink_mode_selector\":\"active_energy\",\"phase_selector\":\"a\",\"monitor_phase_sequence\":true,\"reverse\":{},\"ct_type\":\"120A\"}")
   );
@@ -163,8 +147,8 @@ size_t EMGetConfig(char* buffer, size_t maxLen) {
 }
 
 // aligned with Shelly API docs
-size_t shellyGetConfig(char* buffer, size_t maxLen) {
-  JsonWriter json(buffer, maxLen);
+size_t shellyGetConfig(char* buffer, size_t maxLen, void *param) {
+  JsonWriter json(buffer, maxLen, param);
 
   json.write(PSTR("{\"ble\":{\"enable\":false},\"cloud\":{\"enable\":false,\"server\":null},\"em:0\":"));
   json.write(EMGetConfig);
@@ -194,8 +178,8 @@ size_t shellyGetConfig(char* buffer, size_t maxLen) {
 }
 
 // aligned with Shelly API docs
-size_t shellyComponents(char* buffer, size_t maxLen) {
-  JsonWriter json(buffer, maxLen);
+size_t shellyComponents(char* buffer, size_t maxLen, void *param) {
+  JsonWriter json(buffer, maxLen, param);
 
   json.write(PSTR("{\"components\":[{\"key\":\"em:0\",\"status\":"));
   json.write(EMGetStatus);
@@ -210,8 +194,8 @@ size_t shellyComponents(char* buffer, size_t maxLen) {
 }
 
 // aligned with Shelly API docs
-size_t shellyGetStatus(char* buffer, size_t maxLen) {
-  JsonWriter json(buffer, maxLen);
+size_t shellyGetStatus(char* buffer, size_t maxLen, void *param) {
+  JsonWriter json(buffer, maxLen, param);
 
   double temperature = 26.55;
 #ifdef ESP32
@@ -259,7 +243,7 @@ size_t shellyGetStatus(char* buffer, size_t maxLen) {
 }
 
 // aligned with Shelly API docs
-size_t wifiGetStatus(char* buffer, size_t maxLen) {
+size_t wifiGetStatus(char* buffer, size_t maxLen, void *param) {
   int written = 0;
   if (WiFi.status() == WL_CONNECTED) {
     const char* ssid = config_doc["wifi"]["ssid"] | "";

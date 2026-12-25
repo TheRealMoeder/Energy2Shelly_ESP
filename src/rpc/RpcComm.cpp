@@ -88,9 +88,7 @@ void buildRpcResponse(const char* method, long rpcId, const char* src, String& o
     else if (strcmp_P(method, PSTR("Shelly.GetConfig")) == 0) shellyGetConfig(innerPtr, INNER_SIZE);
     else if (strcmp_P(method, PSTR("Shelly.GetStatus")) == 0) shellyGetStatus(innerPtr, INNER_SIZE);
     else if (strcmp_P(method, PSTR("Shelly.ListMethods")) == 0) shellyListMethods(innerPtr, INNER_SIZE);
-    else if (strcmp_P(method, PSTR("EM.GetStatus")) == 0) { 
-       if (phase_selection!=255)  { EMGetStatus_select(innerPtr, INNER_SIZE,phase_selection);} else { EMGetStatus(innerPtr, INNER_SIZE);  }
-    }
+    else if (strcmp_P(method, PSTR("EM.GetStatus")) == 0) EMGetStatus(innerPtr, INNER_SIZE,&phase_selection);
     else if (strcmp_P(method, PSTR("EMData.GetStatus")) == 0) EMDataGetStatus(innerPtr, INNER_SIZE);
     else if (strcmp_P(method, PSTR("EM.GetConfig")) == 0) EMGetConfig(innerPtr, INNER_SIZE);
     else if (strcmp_P(method, PSTR("Script.GetCode")) == 0) scriptGetCode(innerPtr, INNER_SIZE);
