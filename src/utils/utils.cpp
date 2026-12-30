@@ -400,3 +400,18 @@ void getISO8601Time(char *buf, size_t size_buffer) {
 
     strftime(buf, size_buffer, "%Y-%m-%dT%H:%M:%SZ", &timeinfo);
 }
+
+
+void printPacket(const uint8_t* packet, size_t length) {
+  for (size_t i = 0; i < length; i++) {
+    uint8_t b = packet[i];
+    // Check if character is printable ASCII (32 to 126)
+    if (b >= 32 && b <= 126) {
+      DEBUG_SERIAL.write(b);
+    } else {
+      // Print non-printable bytes as [0xXX]
+      DEBUG_SERIAL.printf_P(PSTR("[0x%02X]"), b);
+    }
+  }
+  DEBUG_SERIAL.println();
+}

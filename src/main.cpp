@@ -68,11 +68,11 @@ static AsyncWebServerResponse *beginGzipHtmlResponse(AsyncWebServerRequest *requ
 }
 
 template <size_t N, typename Func>
-void sendJsonRpcResult(AsyncWebServerRequest *request, Func generator) {
+void sendJsonRpcResult(AsyncWebServerRequest *request, Func generator, void *param=nullptr) {
   if (N <= 512) {
     char buf[N];
     buf[0] = '\0';
-    generator(buf, N);
+    generator(buf, N, param);
     request->send(200, "application/json", buf);
     return;
   }
@@ -80,7 +80,7 @@ void sendJsonRpcResult(AsyncWebServerRequest *request, Func generator) {
   auto buffer = std::make_shared<std::array<char, N>>();
   auto raw = buffer->data();
   raw[0] = '\0';
-  generator(raw, N);
+  generator(raw, N, param);
 
   size_t len = strnlen(raw, N);
   AsyncWebServerResponse *response = request->beginResponse(

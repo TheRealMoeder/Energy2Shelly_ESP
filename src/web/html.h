@@ -174,6 +174,11 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                     label: "Password",
                     max_length : 64,
                     description: "The password for the WiFi network."
+                },
+                sleep_mode: {
+                    label: "WiFi always hot",
+                    description: "false=WiFi sleep mode enabled, true=WiFi always hot. !Observe temperature and power consumption when using WiFi always hot mode!",
+                    options: [false, true]
                 }
             },
             basic: {
@@ -554,7 +559,7 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                 query_period: {
                     label: "Query Period (ms)",
                     max_length : 26,
-                    description: "The period in milliseconds for querying the Marstek server."
+                    description: "The period in milliseconds for querying the Marstek server. e.g., 3000ms."
                 }              
             },   
             json: {
@@ -640,6 +645,21 @@ document.getElementById('rebootBtn').addEventListener('click', async () => {
                     label: "Shelly Port",
                     max_length : 6,
                     description: "The port number for communication with the Shelly device. e.g. 2220"
+                },
+                Alist: {
+                    label: "List of End-IP numbers asigned to phase A",
+                    max_length : 50,
+                    description: "A list of max 3 numbers. e.g. caller 192.168.178.30, 192.168.178.31 should be assigned to phase A enter: 30, 31"
+                },
+                Blist: {
+                    label: "List of End-IP numbers assigned to phase B",
+                    max_length : 50,
+                    description: "A list of max 3 numbers. caller 192.168.178.40, 192.168.178.41 should be assigned to phase B enter: 40, 41"
+                },
+                Clist: {
+                    label: "List of End-IP numbers assigned to phase C",
+                    max_length : 50,
+                    description: "A list of max 3 numbers. caller 192.168.178.50, 192.168.178.51 should be assigned to phase B enter: 50, 51"
                 }
             },
             console: {
