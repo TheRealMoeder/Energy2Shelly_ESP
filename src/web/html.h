@@ -945,7 +945,7 @@ if (entry.options) {
     });
 }
 async function saveConfig() {
-    const castValue = (val) => isNaN(val) || val.trim() === "" ? val : Number(val);
+    const castValue = (val) => isNaN(val) || val.trim() === "" ? val.trim() : Number(val);
    
    function buildPayload(configObj, dictionaryObj, prefix = '') {
         const result = {};
