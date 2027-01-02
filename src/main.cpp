@@ -491,67 +491,7 @@ void setup(void)
 
   // Set up RPC over UDP for Marstek users
   UdpRPC.begin(shelly_port);
-
-  // Set up MQTT
-  switch (current_input_type) { 
-    case input_type_enum::MQTT:
-    {
-      mqtt_client = new PubSubClient(wifi_client);
-      IPAddress ip;
-      mqtt_client->setBufferSize(2048);
-      if (ip.fromString(mqtt_server))
-      {
-        mqtt_client->setServer(ip, mqtt_port);
-      }
-      else
-      {
-        mqtt_client->setServer(mqtt_server, mqtt_port);
-      }
-      mqtt_client->setCallback(mqtt_callback);
-      break;
-    }
-    case input_type_enum::SMA:
-      Udp = new WiFiUDP();
-#ifdef ESP8266
-      Udp->beginMulticast(WiFi.localIP(), multicastIP, multicastPort);
-#else
-      Udp->beginMulticast(multicastIP, multicastPort);
-#endif
-     break;
-    
-     case input_type_enum::SHRDZM:
-      // Set Up UDP for SHRDZM smart meter interface
-      Udp = new WiFiUDP();
-      Udp->begin(multicastPort);
-      break;
-
-    case input_type_enum::SUNSPEC:
-      modbus1 = new ModbusIP();
-      modbus1->client();
-      DEBUG_SERIAL.println(F("Trying to connect SUNSPEC powermeter data"));
-      modbus1->connect(modbus_ip, sunspec_port_int);
-      break;
-
-      case input_type_enum::SMLSERIAL:
-      setupSMLSerial();
-      break;
-
-      case input_type_enum::HTTP:
-      case input_type_enum::TIBBERPULSE:
-      http = new HTTPClient();
-      http->useHTTP10(true);
-      break;
-
-      case input_type_enum::MARSTEKCT00X:
-          Udp = new WiFiUDP();
-          Udp->begin(MARSTEK_RECIEVER_PORT);
-          break;
-
-      case input_type_enum::NONE:
-      default:
-      DEBUG_SERIAL.println(F("No source"));
-  }
-  
+ 
 #if defined(ONA_ACTIVE) && defined(ESP32)
   ONA_Setup();
 #endif

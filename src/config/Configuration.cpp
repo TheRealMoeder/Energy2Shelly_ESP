@@ -256,15 +256,26 @@ void interprete_parameters()
         filter["sma"]=true;
         load_filtered_parameters(filter);
         DEBUG_SERIAL.println(F("Enabling SMA Multicast data input"));
+        Udp = new WiFiUDP();
+#ifdef ESP8266
+        Udp->beginMulticast(WiFi.localIP(), multicastIP, multicastPort);
+#else
+        Udp->beginMulticast(multicastIP, multicastPort);
+#endif 
         break;
     case input_type_enum::SHRDZM:
         DEBUG_SERIAL.println(F("Enabling SHRDZM UDP data input"));
+        // Set Up UDP for SHRDZM smart meter interface
+        Udp = new WiFiUDP();
+        Udp->begin(multicastPort);
         break;
     case input_type_enum::HTTP:
         filter["http"]=true;
         filter["json"]=true;
         load_filtered_parameters(filter);
         DEBUG_SERIAL.println(F("Enabling generic HTTP data input"));
+        http = new HTTPClient();
+        http->useHTTP10(true);
         break;
     case input_type_enum::SUNSPEC:
         filter["sunspec"]=true;
@@ -277,14 +288,21 @@ void interprete_parameters()
         filter["sunspec_registers"]=true;
         remove_filtered_parameters_ram(filter);
         DEBUG_SERIAL.println(F("Enabling SUNSPEC data input"));
+        modbus1 = new ModbusIP();
+        modbus1->client();
+        DEBUG_SERIAL.println(F("Trying to connect SUNSPEC powermeter data"));
+        modbus1->connect(modbus_ip, sunspec_port_int);
         break;
    case input_type_enum::TIBBERPULSE:
         filter["tibber"]=true;
         load_filtered_parameters(filter);
         DEBUG_SERIAL.println(F("Enabling TIBBERPULSE data input"));
+        http = new HTTPClient();
+        http->useHTTP10(true);        
         break;
    case input_type_enum::SMLSERIAL:
         DEBUG_SERIAL.println(F("Enabling SML serial (UART) data input"));
+        setupSMLSerial();
         break;
    case input_type_enum::RCT:
         filter["rct"]=true;
@@ -296,12 +314,27 @@ void interprete_parameters()
         filter["json"]=true;
         load_filtered_parameters(filter);
         DEBUG_SERIAL.println(F("Enabling MQTT data input"));
+        {
+          mqtt_client = new PubSubClient(wifi_client);
+          IPAddress ip;
+          mqtt_client->setBufferSize(2048);
+          if (ip.fromString(mqtt_server)) {
+             mqtt_client->setServer(ip, mqtt_port);
+          }
+          else  {
+            mqtt_client->setServer(mqtt_server, mqtt_port);
+          }
+          mqtt_client->setCallback(mqtt_callback);
+        }
+
         break;
   case input_type_enum::MARSTEKCT00X:
         filter["marstek"]=true;
         load_filtered_parameters(filter);
         initMarstekCT00XQueryPacket();
         DEBUG_SERIAL.println(F("Enabling MARSTEKCT00X data input"));
+        Udp = new WiFiUDP();
+        Udp->begin(MARSTEK_RECIEVER_PORT);
         break;
    case input_type_enum::NONE:
    default:
