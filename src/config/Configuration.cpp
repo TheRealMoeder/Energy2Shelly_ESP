@@ -119,7 +119,14 @@ static void destroyClientObjects()
   }
 
   if (modbus1 != nullptr) {
+    modbus1->dropTransactions();
+    modbus1->disconnect(modbus_ip);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdelete-non-virtual-dtor"
+
     delete modbus1;
+
+#pragma GCC diagnostic pop
     modbus1 = nullptr;
   }
   if (modbus_result!=nullptr) {
